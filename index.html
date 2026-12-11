@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Hồi Ức Thiên Tuyệt — PlayCanvas Client (chung server raylib)</title>
+<!-- PlayCanvas Engine 2.24.4 = latest trên npm, kiểm 2026-12-11 (registry.npmjs.org/playcanvas/latest).
+     Dùng bản UMD CDN, code thuần (không dùng PlayCanvas Editor kéo-thả). -->
+<script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1622;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #eef4ff;
+    touch-action: none; overscroll-behavior: none; }
+  #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #dmg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+  .dmgnum { position: absolute; font-weight: 800; font-size: 22px; color: #ffcc44; text-shadow: 0 2px 3px #000, 0 0 2px #000;
+    transform: translate(-50%, -50%); white-space: nowrap; }
+  .dmgnum.heal { color: #44ff88; } .dmgnum.hurt { color: #ff5555; }
+  .nametag { position: absolute; font-weight: 700; font-size: 15px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 4px #000;
+    transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; }
+  .hidden { display: none !important; }
+  /* ---------- Login ---------- */
+  #login { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #0b1622 0%, #12283d 55%, #1d3a52 100%); padding: 16px; overflow-y: auto; }
+  #login .card { width: min(480px, 100%); background: rgba(8,20,34,.88); border: 1px solid #2c4d6d; border-radius: 16px;
+    padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #login h1 { margin: 0 0 4px; font-size: 26px; color: #ffd97a; text-align: center; letter-spacing: 1px; }
+  #login p.sub { margin: 0 0 14px; text-align: center; color: #9db8d2; font-size: 13px; }
+  #login label { display: block; font-size: 13px; color: #bcd2e8; margin: 10px 0 4px; }
+  #login input[type=text], #login select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #2c4d6d;
+    background: #0e2237; color: #fff; font-size: 16px; }
+  .classes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+  .cls { border: 2px solid #2c4d6d; border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; background: #0e2237; }
+  .cls.sel { border-color: #ffd97a; background: #1b3350; box-shadow: 0 0 0 1px #ffd97a inset; }
+  .cls .dot { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 6px; border: 2px solid rgba(255,255,255,.5); }
+  .cls b { display: block; font-size: 14px; }
+  .cls span { font-size: 11px; color: #9db8d2; line-height: 1.3; display: block; margin-top: 6px; }
+  .btn { width: 100%; padding: 13px; margin-top: 12px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 700;
+    cursor: pointer; background: linear-gradient(180deg, #ffcf5e, #e8a91c); color: #3a2500; }
+  .btn.ghost { background: #16324e; color: #cfe3f5; border: 1px solid #2c4d6d; }
+  .btn.view { background: #1d5c46; color: #d8ffe9; border: 1px solid #2c6d54; }
+  #login .note { font-size: 12px; color: #8ba6c0; margin-top: 10px; line-height: 1.5; text-align: center; }
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+  #status { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); white-space: nowrap; }
+  #status.online { color: #7dff9a; } #status.offline { color: #ffb15e; } #status.wait { color: #ffd97a; }
+  #bossbar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(420px, 56vw); text-align: center; }
+  #bossbar .name { font-size: 13px; font-weight: 700; color: #ffb3b3; text-shadow: 0 1px 3px #000; }
+  .bar { height: 10px; border-radius: 6px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.35); overflow: hidden; margin-top: 2px; }
+  .bar > div { height: 100%; transition: width .2s; }
+  #bosshp { background: linear-gradient(90deg, #ff3b30, #ff7a45); width: 100%; }
+  /* --- player card (góc trái-trên, giống video: avatar + Lv + HP/MP/exp + tên + danh hiệu) --- */
+  #playercard { position: absolute; top: 8px; left: 8px; display: flex; gap: 8px; align-items: flex-start;
+    background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 6px 10px 6px 6px;
+    max-width: min(340px, 62vw); }
+  #avatar { width: 46px; height: 46px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; color: #fff; background: radial-gradient(circle at 35% 30%, #6aa9ff, #2b4d8a);
+    border: 2px solid #ffd97a; text-shadow: 0 1px 2px #000; }
+  #pcinfo { min-width: 0; flex: 1; }
+  #pcinfo .namerow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #pname { font-size: 14px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+  #lvtext { font-size: 11px; font-weight: 800; color: #ffd97a; background: rgba(0,0,0,.5); border: 1px solid #ffd97a;
+    border-radius: 8px; padding: 0 5px; }
+  #ptitle { font-size: 11px; font-weight: 700; color: #4dd8ff; text-shadow: 0 0 4px rgba(77,216,255,.7); white-space: nowrap; }
+  #pcinfo .peace { font-size: 11px; color: #9fd8a8; }
+  #pcinfo .row { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 10px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+  #pcinfo .bar { flex: 1; height: 10px; }
+  #pcinfo .bar.exp { height: 5px; }
+  #expfill { background: linear-gradient(90deg, #e8a91c, #ffd97a); width: 0%; }
+  #hpmp { position: absolute; left: 8px; bottom: 8px; width: min(240px, 42vw); }
+  #hpmp .row { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+  #hpmp .bar { flex: 1; height: 12px; }
+  #hpfill { background: linear-gradient(90deg, #e5383b, #ff6b6b); width: 100%; }
+  #mpfill { background: linear-gradient(90deg, #2277ee, #4da3ff); width: 100%; }
+  /* --- góc phải-trên: minimap + giờ/map/tọa độ/FPS (giống video) --- */
+  #topright { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  #clockinfo { font-size: 11px; color: #eaf3ff; text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.5;
+    background: rgba(0,0,0,.45); border-radius: 8px; padding: 3px 8px; }
+  #coords { font-size: 11px; color: #cfe3f5; text-shadow: 0 1px 2px #000; text-align: right; }
+  /* --- panel nhiệm vụ (phải, giống video) --- */
+  #quest { position: absolute; top: 218px; right: 8px; width: 190px; background: rgba(0,0,0,.5);
+    border: 1px solid rgba(255,217,122,.5); border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.55; }
+  #quest b { color: #ffd97a; }
+  #quest .qprog { color: #9fd8a8; font-weight: 700; }
+  #quest .qnote { font-size: 11px; color: #9db8d2; }
+  /* --- Liên thực (giữa-dưới, giống video) --- */
+  #combo { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); font-size: 13px; font-weight: 800;
+    color: #ffd97a; text-shadow: 0 1px 3px #000, 0 0 8px rgba(255,180,0,.6); background: rgba(0,0,0,.45);
+    border-radius: 14px; padding: 3px 12px; white-space: nowrap; }
+  /* --- logo chữ vàng góc phải-dưới (chữ CSS, không phải ảnh copy) --- */
+  #logo { position: absolute; right: 10px; bottom: 8px; text-align: right; pointer-events: none;
+    font-weight: 900; letter-spacing: 1px; line-height: 1.25;
+    color: #ffd97a; text-shadow: 0 2px 4px #000, 0 0 12px rgba(255,200,60,.55); }
+  #logo .l1 { font-size: 17px; } #logo .l2 { font-size: 11px; color: #ffe9ad; letter-spacing: 3px; }
+  /* --- đua Phi Vân --- */
+  #racehud { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); text-align: center;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(255,217,122,.6); border-radius: 12px; padding: 6px 16px;
+    font-size: 13px; font-weight: 700; line-height: 1.6; }
+  #racehud .rank { color: #ffd97a; font-size: 16px; }
+  #stamina { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(300px, 60vw); text-align: center; }
+  #stamina .bar { height: 10px; }
+  #stamfill { background: linear-gradient(90deg, #2ecc71, #7dff9a); width: 100%; }
+  #stamina span { font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+  #raceResult { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+  #raceResult .card { width: min(380px, 92vw); background: rgba(8,20,34,.95); border: 1px solid #ffd97a; border-radius: 16px;
+    padding: 22px; text-align: center; }
+  #raceResult h2 { margin: 0 0 8px; color: #ffd97a; }
+  /* --- tửu quán --- */
+  #btnTavern { position: absolute; left: 50%; bottom: 190px; transform: translateX(-50%); pointer-events: auto;
+    padding: 10px 18px; border-radius: 12px; border: 1px solid #ffd97a; background: rgba(60,30,0,.85); color: #ffd97a;
+    font-size: 15px; font-weight: 800; cursor: pointer; }
+  #tavernPanel { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(420px, 92vw);
+    background: rgba(8,20,34,.92); border: 1px solid #ffd97a; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+  #tavernPanel h3 { margin: 0 0 6px; color: #ffd97a; font-size: 15px; }
+  #tavernPanel .row { display: flex; justify-content: space-between; }
+  #tavernBubble { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); max-width: 80vw;
+    background: #fff; color: #222; border-radius: 14px; padding: 8px 14px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  #tavernBubble:after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px;
+    border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  #chattabs { display: flex; gap: 4px; margin-bottom: 4px; }
+  #chattabs button { padding: 3px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.5);
+    color: #cfe3f5; font-size: 11px; font-weight: 700; cursor: pointer; }
+  #chattabs button.sel { background: #2c5d8a; color: #fff; border-color: #ffd97a; }
+  #chat { position: absolute; left: 8px; bottom: 262px; width: min(300px, 62vw); pointer-events: auto; }
+  #chatlog { max-height: 110px; overflow-y: auto; font-size: 12px; line-height: 1.5; text-shadow: 0 1px 2px #000;
+    background: rgba(0,0,0,.35); border-radius: 8px; padding: 4px 8px; }
+  #chatlog div { word-break: break-word; }
+  #chatrow { display: flex; gap: 6px; margin-top: 4px; }
+  #chatin { flex: 1; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid #2c4d6d; background: rgba(10,25,40,.85); color: #fff; font-size: 14px; }
+  #chatsend { padding: 8px 12px; border-radius: 8px; border: 0; background: #2c5d8a; color: #fff; font-weight: 700; }
+  #joy { position: absolute; left: 18px; bottom: 130px; width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.35); pointer-events: auto; }
+  #joyknob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+    background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.6); }
+  /* --- thanh skill ngang dưới-cùng (giống video: 5 ô skill + hàng số 1-9,0) --- */
+  #skills { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; flex-direction: column;
+    gap: 4px; align-items: center; pointer-events: auto; }
+  #skillrow { display: flex; gap: 8px; align-items: flex-end; }
+  #quickbar { display: flex; gap: 4px; }
+  #quickbar .qslot { width: 26px; height: 20px; border-radius: 5px; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(0,0,0,.55); color: #cfe3f5; font-size: 11px; font-weight: 700; display: flex;
+    align-items: center; justify-content: center; cursor: pointer; }
+  #quickbar .qslot.used { border-color: #ffd97a; color: #ffd97a; }
+  .skbtn { position: relative; }
+  .skbtn .key { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 800; color: #ffd97a;
+    text-shadow: 0 1px 2px #000; }
+  .skbtn .cdnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000; }
+  .skbtn { width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); color: #fff;
+    font-size: 11px; font-weight: 700; background: rgba(30,90,160,.75); }
+  .skbtn.cd { opacity: .45; }
+  .skbtn.fly { background: rgba(150,80,180,.8); width: 74px; height: 44px; border-radius: 22px; font-size: 13px; }
+  .skbtn.jump { background: rgba(60,120,70,.8); width: 56px; height: 56px; }
+  #hint { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #d7e6f5;
+    background: rgba(0,0,0,.45); padding: 4px 10px; border-radius: 14px; white-space: nowrap; }
+  #minimap { width: 140px; height: 140px; border-radius: 8px;
+    border: 2px solid rgba(255,255,255,.4); background: rgba(0,10,25,.7); }
+  #mapbtn { position: absolute; top: 218px; right: 206px; pointer-events: auto; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+  #viewbtn { position: absolute; top: 254px; right: 206px; pointer-events: auto; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+  @media (max-width: 480px) {
+    #chat { bottom: 240px; } #joy { bottom: 118px; width: 108px; height: 108px; }
+    .skbtn { width: 48px; height: 48px; font-size: 10px; } .skbtn.fly { width: 60px; height: 38px; }
+    #quickbar .qslot { width: 20px; height: 17px; font-size: 10px; }
+    #combo { bottom: 82px; font-size: 12px; }
+    #stamina { bottom: 128px; }
+    #bossbar { top: 168px; width: 86vw; } #hint { display: none; }
+    #logo { bottom: 104px; right: 8px; }
+    #playercard { max-width: 58vw; padding: 4px 8px 4px 4px; } #avatar { width: 36px; height: 36px; font-size: 17px; }
+    #ptitle { display: none; }
+    #minimap { width: 104px; height: 104px; } #quest { display: none; } #mapbtn { top: 190px; right: 8px; } #viewbtn { top: 224px; right: 8px; }
+    #logo .l1 { font-size: 12px; } #logo .l2 { font-size: 9px; }
+    #btnTavern { bottom: 170px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div id="dmg-layer"></div>
+
+<div id="login">
+  <div class="card">
+    <h1>HỒI ỨC THIÊN TUYỆT</h1>
+    <p class="sub">PlayCanvas Client — code thuần, chung server raylib (ENet + WebSocket, port 9798)</p>
+    <label>Tên hiển thị</label>
+    <input id="playerName" type="text" maxlength="20" placeholder="HiệpKhách" value="HiệpKhách">
+    <label>Chọn môn phái</label>
+    <div class="classes" id="classPick">
+      <div class="cls sel" data-cls="0"><div class="dot" style="background:#3f6fd8"></div><b>Võ Đang</b><span>Kiếm khí · cân bằng</span></div>
+      <div class="cls" data-cls="1"><div class="dot" style="background:#e07b28"></div><b>Thiếu Lâm</b><span>Quyền · trâu</span></div>
+      <div class="cls" data-cls="2"><div class="dot" style="background:#e58bb1"></div><b>Nga Mi</b><span>Kiếm mềm · hồi máu</span></div>
+    </div>
+    <label>Chọn map</label>
+    <select id="mapPick">
+      <option value="bang-nguyen">Băng Nguyên — tuyết, Tuần lộc/Sói, boss Thanh Hiếu Sư Thái</option>
+      <option value="hoa-son">Rừng Trúc Hoa Sơn — trúc, Hổ/Khỉ, boss Hoa Sơn Chưởng Môn</option>
+      <option value="lang-chai">Làng Chài Bạc — cỏ xanh, trúc, sông, Cua/Cá Chép, boss Lão Ngư Ông</option>
+    </select>
+    <label>Địa chỉ server (WebSocket, chỉ dùng khi Chơi Online)</label>
+    <input id="serverUrl" type="text" value="ws://127.0.0.1:9798">
+    <button class="btn" id="btnOnline">⚔ Chơi Online (nối server raylib)</button>
+    <button class="btn ghost" id="btnOffline">Chơi 1 mình (Offline, quái/boss AI local)</button>
+    <button class="btn view" id="btnView">👁 Xem map (xoay 360°, không chơi)</button>
+    <button class="btn ghost" id="btnRace">🏇 Đua Phi Vân (bay đêm trên biển, 9 cổng × 3 vòng — offline)</button>
+    <p id="loadError" class="hidden" style="color:#ff9a9a;font-size:13px;margin-top:10px;text-align:center;line-height:1.5"></p>
+    <p class="note">PlayCanvas Engine 2.24.4 (mới nhất, kiểm 2026-12-11) — code thuần, không dùng Editor kéo-thả.
+    Online chỉ chơi được map Băng Nguyên (server raylib chỉ có map này); map Hoa Sơn / Làng Chài chơi Offline hoặc Xem map.
+    Đua Phi Vân là chế độ offline (chưa nối server) — bay qua 9 cổng vàng, 3 vòng, đua với 10 tay đua AI.</p>
+    <p class="note">HUD theo video review game thật (AFKMOBI TV): avatar + Lv + HP/MP/exp, minimap + giờ trong game,
+    panel nhiệm vụ, thanh skill ngang + ô số 1–9,0, Liên thực, logo chữ vàng. Các câu thoại trong tửu quán là câu mẫu
+    lấy từ video. Nhân vật/quái vẫn là hình khối procedural — chưa có model/asset thật của game.</p>
+    <p class="note" style="display:none">Online chỉ chơi được map Băng Nguyên (server raylib chỉ có map này); map Hoa Sơn chơi Offline hoặc Xem map.
+    Server raylib phải chạy: <code>./build/Server/huttServer --ws-port 9798</code>.
+    Offline không cần server — quái/boss chạy bằng AI ngay trong trang.</p>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="playercard">
+    <div id="avatar">H</div>
+    <div id="pcinfo">
+      <div class="namerow"><span id="pname">HiệpKhách</span><span id="lvtext">Lv1</span><span id="status" class="wait">Đang nối…</span></div>
+      <div id="ptitle">✦ Thanh Long Ngự Thiên ✦</div>
+      <div class="row"><span style="width:26px">HP</span><div class="bar"><div id="hpfill"></div></div><span id="hptext">1000</span></div>
+      <div class="row"><span style="width:26px">MP</span><div class="bar"><div id="mpfill"></div></div><span id="mptext">500</span></div>
+      <div class="row"><span style="width:26px">EXP</span><div class="bar exp"><div id="expfill"></div></div><span id="exptext">0/100</span></div>
+      <div class="peace">Hòa bình</div>
+    </div>
+  </div>
+  <div id="bossbar"><div class="name" id="bossname">👹 Thanh Hiếu Sư Thái · Lv100</div><div class="bar"><div id="bosshp"></div></div></div>
+  <div id="hint">WASD di chuyển · kéo chuột xoay camera · phím 1/2/3 skill · F bay (Phi Vân) · R đua Phi Vân</div>
+  <div id="topright">
+    <canvas id="minimap" width="140" height="140"></canvas>
+    <div id="clockinfo"><span id="gametime">08:22 buổi sáng</span> · <span id="fps">60 fps</span><br><span id="mapname">Băng Nguyên</span> · <span id="coords">Băng Nguyên (0, 24)</span></div>
+  </div>
+  <div id="quest"><b>Tự động nhiệm vụ</b><br>Nhiệm vụ 60 · <span id="qname">Đánh bại quái Làng</span><br><span class="qprog" id="qprog">Đã giết 0/10 quái</span><br><span class="qnote">Đánh quái theo map để tăng Liên thực + EXP.</span></div>
+  <button id="mapbtn">🗺 Đổi map</button>
+  <button id="viewbtn">👁 Xem map</button>
+  <div id="chat">
+    <div id="chattabs">
+      <button data-ch="all" class="sel">Tất cả</button><button data-ch="world">Thế giới</button><button data-ch="near">Lân cận</button><button data-ch="clan">Phái</button>
+    </div>
+    <div id="chatlog"></div>
+    <div id="chatrow"><input id="chatin" type="text" maxlength="120" placeholder="Nhập tin · Enter gửi (/setname TênMới)"><button id="chatsend">Gửi</button></div>
+  </div>
+  <div id="joy"><div id="joyknob"></div></div>
+  <div id="combo" class="hidden">Liên thực 0/5</div>
+  <div id="skills">
+    <div id="skillrow">
+      <button class="skbtn" id="sk1"><span class="key">1</span>…<span class="cdnum"></span></button>
+      <button class="skbtn" id="sk2"><span class="key">2</span>…<span class="cdnum"></span></button>
+      <button class="skbtn" id="sk3"><span class="key">3</span>…<span class="cdnum"></span></button>
+      <button class="skbtn fly" id="btnFly"><span class="key">F</span>BAY ✈</button>
+      <button class="skbtn jump" id="btnJump"><span class="key">␣</span>Nhảy</button>
+    </div>
+    <div id="quickbar"></div>
+  </div>
+  <div id="logo"><div class="l1">HỒI ỨC THIÊN TUYỆT</div><div class="l2">· TÂN THẾ GIỚI ·</div></div>
+  <div id="racehud" class="hidden">
+    <div class="rank" id="raceRank">1/11</div>
+    <div id="raceLap">Vòng 1/3 · Cổng 1/9</div>
+    <div id="raceTime">00:00 · 0 m/s</div>
+    <div style="font-size:11px;color:#9db8d2">Đua Phi Vân — offline, chưa nối server</div>
+  </div>
+  <div id="stamina" class="hidden"><span>Thể lực</span><div class="bar"><div id="stamfill"></div></div></div>
+  <button id="btnTavern" class="hidden">🏮 Vào tửu quán Ngọc Lộ</button>
+  <div id="tavernPanel" class="hidden">
+    <h3>📖 Sổ quản lý — Ngọc Lộ Quán · cấp 3</h3>
+    <div class="row"><span>Quỹ quán</span><b style="color:#ffd97a">34 809</b></div>
+    <div class="row"><span>Khách</span><span>0/16</span></div>
+    <div class="row"><span>Đánh giá</span><span>★★★★☆ 4,1</span></div>
+    <div class="row"><span>Khay</span><span>4 món · 0 phần chưa có khách chờ</span></div>
+    <div style="color:#9fd8a8;margin-top:4px">🪑 Đang ngồi ghế · nghỉ chân, sinh lực hồi nhanh hơn</div>
+    <div style="font-size:11px;color:#9db8d2">Số liệu mẫu theo video review; câu thoại của NPC là câu mẫu từ video.</div>
+    <button class="btn ghost" id="btnExitTavern" style="margin-top:8px">Ra quán</button>
+  </div>
+  <div id="tavernBubble" class="hidden"></div>
+</div>
+<div id="raceResult" class="hidden"><div class="card">
+  <h2>🏁 Kết quả Đua Phi Vân</h2>
+  <div id="raceResultBody" style="line-height:1.8"></div>
+  <button class="btn" id="btnExitRace">Về lại map</button>
+</div></div>
+
+<script>
+'use strict';
+// ============================== hutt-protocol (cereal, copy từ threejs-client/hutt-protocol.mjs) ==============================
+// Wire format: [1 byte MsgTag][cereal BinaryOutputArchive] — u8=1B, u32/i32/f32=4B LE,
+// string/vector = u64 LE + payload. Field ORDER là schema (theo Shared/Protocol/protocol.hpp).
+const MsgTag = { Hello: 1, Input: 2, ChatIn: 3, Welcome: 11, Snapshot: 12, ChatOut: 13 };
+const ClassId = { VoDang: 0, ThieuLam: 1, NgaMi: 2 };
+const MonsterKind = { TuanLoc: 0, SoiBang: 1, BossThanhHieu: 2 };
+const CLASS_NAMES = ['Võ Đang', 'Thiếu Lâm', 'Nga Mi'];
+const SKILL_NAMES = [
+  ['Kiếm Khí', 'Thái Cực Hộ Thể', 'Vạn Kiếm'],
+  ['La Hán Quyền', 'Kim Chung Tráo', 'Sư Tử Hống'],
+  ['Phi Hoa Kiếm', 'Liên Hoa Hồi Xuân', 'Băng Tâm'],
+];
+class Writer {
+  constructor() { this.bytes = []; }
+  u8(v) { this.bytes.push(v & 0xff); }
+  bool(v) { this.bytes.push(v ? 1 : 0); }
+  u32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); this.bytes.push(...b); }
+  i32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, v | 0, true); this.bytes.push(...b); }
+  f32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setFloat32(0, v, true); this.bytes.push(...b); }
+  u64(v) { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(v), true); this.bytes.push(...b); }
+  str(s) { const e = new TextEncoder().encode(s ?? ''); this.u64(e.length); this.bytes.push(...e); }
+  vec3(v) { this.f32(v.x); this.f32(v.y); this.f32(v.z); }
+  finish(tag) { return new Uint8Array([tag, ...this.bytes]); }
+}
+class Reader {
+  constructor(buf) { this.dv = new DataView(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, buf.byteLength ?? buf.length); this.o = 0; }
+  u8() { return this.dv.getUint8(this.o++); }
+  bool() { return this.u8() !== 0; }
+  u32() { const v = this.dv.getUint32(this.o, true); this.o += 4; return v; }
+  i32() { const v = this.dv.getInt32(this.o, true); this.o += 4; return v; }
+  f32() { const v = this.dv.getFloat32(this.o, true); this.o += 4; return v; }
+  u64() { const v = this.dv.getBigUint64(this.o, true); this.o += 8; return Number(v); }
+  str() { const n = this.u64(); const s = new TextDecoder().decode(new Uint8Array(this.dv.buffer, this.dv.byteOffset + this.o, n)); this.o += n; return s; }
+  vec3() { return { x: this.f32(), y: this.f32(), z: this.f32() }; }
+}
+function readPlayerState(r) {
+  return { id: r.u32(), name: r.str(), cls: r.u8(), level: r.u8(), pos: r.vec3(),
+    yaw: r.f32(), hp: r.i32(), maxHp: r.i32(), mp: r.i32(), maxMp: r.i32(), flying: r.bool(), anim: r.u8() };
+}
+function readMonsterState(r) {
+  return { id: r.u32(), kind: r.u8(), level: r.u8(), pos: r.vec3(), hp: r.i32(), maxHp: r.i32(), alive: r.bool() };
+}
+function readSkillEvent(r) {
+  return { casterId: r.u32(), slot: r.u8(), origin: r.vec3(), target: r.vec3(), damage: r.i32(), targetId: r.u32() };
+}
+function encodeHello(name, cls) { const w = new Writer(); w.str(name); w.u8(cls); return w.finish(MsgTag.Hello); }
+function encodeInput(o) {
+  const w = new Writer(); w.u32(o.tick || 0); w.f32(o.moveX || 0); w.f32(o.moveZ || 0); w.f32(o.yaw || 0);
+  w.bool(!!o.jump); w.bool(!!o.fly); w.u8(o.skill || 0); return w.finish(MsgTag.Input);
+}
+function encodeChatIn(text) { const w = new Writer(); w.str(text); return w.finish(MsgTag.ChatIn); }
+function decodeFrame(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (bytes.length < 1) throw new Error('empty frame');
+  const tag = bytes[0]; const r = new Reader(bytes.subarray(1));
+  if (tag === MsgTag.Welcome) return { tag, msg: { playerId: r.u32(), spawn: r.vec3() } };
+  if (tag === MsgTag.ChatOut) return { tag, msg: { senderId: r.u32(), senderName: r.str(), text: r.str() } };
+  if (tag === MsgTag.Snapshot) {
+    const tick = r.u32();
+    const readVec = (fn) => { const n = r.u64(); const out = []; for (let i = 0; i < n; i++) out.push(fn(r)); return out; };
+    return { tag, msg: { tick, players: readVec(readPlayerState), monsters: readVec(readMonsterState), skillEvents: readVec(readSkillEvent) } };
+  }
+  throw new Error('unknown tag ' + tag);
+}
+
+// ============================== Skill defs (mirror Server/src/world.hpp) ==============================
+const SKILLS = [
+  [ { name: 'Kiếm Khí', mp: 10, dmg: 120, range: 18, cd: 2, radius: 0 },
+    { name: 'Thái Cực Hộ Thể', mp: 20, dmg: 0, range: 0, cd: 12, radius: 0 },
+    { name: 'Vạn Kiếm', mp: 30, dmg: 90, range: 22, cd: 8, radius: 6 } ],
+  [ { name: 'La Hán Quyền', mp: 10, dmg: 150, range: 3, cd: 2, radius: 0 },
+    { name: 'Kim Chung Tráo', mp: 20, dmg: 0, range: 0, cd: 12, radius: 0 },
+    { name: 'Sư Tử Hống', mp: 25, dmg: 70, range: 12, cd: 8, radius: 8 } ],
+  [ { name: 'Phi Hoa Kiếm', mp: 10, dmg: 110, range: 16, cd: 2, radius: 0 },
+    { name: 'Liên Hoa Hồi Xuân', mp: 25, dmg: -200, range: 0, cd: 10, radius: 0 },
+    { name: 'Băng Tâm', mp: 30, dmg: 100, range: 20, cd: 8, radius: 5 } ],
+];
+const CLASS_COLORS = ['#3f6fd8', '#e07b28', '#e58bb1']; // CSS
+const CLASS_RGB = [[0.25, 0.44, 0.85], [0.88, 0.48, 0.16], [0.90, 0.55, 0.69]];
+
+// ============================== Map defs ==============================
+const MAPS = {
+  'bang-nguyen': {
+    label: 'Băng Nguyên', sky: [0.75, 0.85, 0.93], fog: [0.81, 0.87, 0.94], fogStart: 45, fogEnd: 170,
+    ground: 'snow', spawn: { x: 0, y: 0, z: 24 }, bossName: 'Thanh Hiếu Sư Thái', bossLevel: 100, bossHp: 12000,
+    monsters: [
+      // 6 Tuần lộc Lv90 HP 900 + 6 Sói Lv90 HP 1100 + boss (giống bản Three.js)
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 0, level: 90, x: -30 + i * 12, z: -20 + (i % 3) * 15, hp: 900 })),
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 1, level: 90, x: 10 + i * 10, z: 20 - (i % 3) * 12, hp: 1100 })),
+      { kind: 2, level: 100, x: 0, z: -60, hp: 12000 },
+    ],
+  },
+  'hoa-son': {
+    label: 'Rừng Trúc Hoa Sơn', sky: [0.72, 0.86, 0.88], fog: [0.78, 0.88, 0.86], fogStart: 40, fogEnd: 160,
+    ground: 'grass', spawn: { x: 0, y: 0, z: 24 }, bossName: 'Hoa Sơn Chưởng Môn', bossLevel: 100, bossHp: 12000,
+    monsters: [
+      // 6 Hổ Hoa Sơn Lv95 HP 1000 (dùng mesh sói, màu cam) + 6 Khỉ Núi Lv90 HP 850 (dùng mesh hươu, màu nâu xám) + boss
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 1, level: 95, x: -28 + i * 11, z: -18 + (i % 3) * 14, hp: 1000, tiger: true })),
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 0, level: 90, x: 8 + i * 10, z: 22 - (i % 3) * 12, hp: 850, monkey: true })),
+      { kind: 2, level: 100, x: 0, z: -60, hp: 12000 },
+    ],
+  },
+  'lang-chai': {
+    label: 'Làng Chài Bạc', sky: [0.62, 0.83, 0.95], fog: [0.72, 0.88, 0.93], fogStart: 45, fogEnd: 175,
+    ground: 'grass', spawn: { x: 0, y: 0, z: 24 }, bossName: 'Lão Ngư Ông', bossLevel: 100, bossHp: 12000,
+    monsters: [
+      // 6 Cua Bạc Lv85 HP 900 (mesh sói, màu bạc) + 6 Cá Chép Lv88 HP 950 (mesh hươu, màu vàng cam) + boss
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 1, level: 85, x: -30 + i * 12, z: -16 + (i % 3) * 14, hp: 900 })),
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 0, level: 88, x: 8 + i * 10, z: 20 - (i % 3) * 12, hp: 950 })),
+      { kind: 2, level: 100, x: 0, z: -40, hp: 12000 },
+    ],
+  },
+};
+const MONSTER_NAMES = { 'bang-nguyen': ['Tuần lộc', 'Sói băng nguyên', 'Thanh Hiếu Sư Thái'],
+  'hoa-son': ['Khỉ Núi', 'Hổ Hoa Sơn', 'Hoa Sơn Chưởng Môn'],
+  'lang-chai': ['Cá Chép', 'Cua Bạc', 'Lão Ngư Ông'] };
+// Tên tay đua AI trong video review (đua Phi Vân, bảng xếp hạng 1/11)
+const RACE_AI_NAMES = ['Phi Yến Tử', 'Thiết Sĩ Ưng', 'Hắc Phong Nữ', 'Võ Ảnh Thư Sinh', 'Tiểu Ngư Nhi',
+  'Lãng Tử Đao', 'Bạch Y Kiếm', 'Hồng Nhan', 'Thần Hành', 'Vô Danh'];
+
+// ============================== State ==============================
+const state = {
+  mode: null, cls: 0, name: 'HiệpKhách', map: 'bang-nguyen',
+  wsUrl: 'ws://127.0.0.1:9798', ws: null, playerId: 0, connected: false, helloIv: null,
+  tick: 0, yaw: Math.PI, moveX: 0, moveZ: 0, flyHeld: false, jumpQueued: false, skillQueued: 0,
+  cooldowns: [0, 0, 0], players: new Map(), monsters: new Map(),
+  me: { pos: { x: 0, y: 0, z: 24 }, hp: 1000, maxHp: 1000, mp: 500, maxMp: 500, flying: false, vy: 0 },
+  level: 1, exp: 0, expMax: 100, combo: 0, comboTimer: 0, questKills: 0, questTarget: 10, questDone: false,
+  chatTab: 'all', fps: 60, inTavern: false, tavernPos: null, race: null,
+  offline: null, viewMode: false, viewAngle: 0.6, viewRadius: 75, viewHeight: 48,
+  pcReady: false, started: false,
+};
+const $ = (id) => document.getElementById(id);
+function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = cls; }
+function chatLog(html, ch = 'all') {
+  const log = $('chatlog'); const d = document.createElement('div'); d.innerHTML = html; d.dataset.ch = ch;
+  log.appendChild(d); while (log.children.length > 40) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+  applyChatFilter();
+}
+function applyChatFilter() {
+  const tab = state.chatTab;
+  for (const d of $('chatlog').children) d.style.display = (tab === 'all' || d.dataset.ch === 'all' || d.dataset.ch === tab) ? '' : 'none';
+}
+document.querySelectorAll('#chattabs button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#chattabs button').forEach((x) => x.classList.remove('sel'));
+    b.classList.add('sel'); state.chatTab = b.dataset.ch; applyChatFilter();
+  });
+});
+function escapeHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+let selectedCls = 0;
+document.querySelectorAll('#classPick .cls').forEach((el) => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#classPick .cls').forEach((x) => x.classList.remove('sel'));
+    el.classList.add('sel'); selectedCls = +el.dataset.cls;
+  });
+});
+
+// Nút đăng nhập đăng ký NGAY (kể cả khi PlayCanvas CDN chưa tải xong) — tap sẽ xếp hàng
+// cho tới khi engine sẵn sàng, giống bài học nút bấm bản Three.js.
+let pendingStart = null;
+function requestStart(mode) {
+  state.mode = mode; state.cls = selectedCls;
+  state.name = ($('playerName').value || 'HiệpKhách').trim().slice(0, 20);
+  state.map = $('mapPick').value;
+  state.wsUrl = ($('serverUrl').value || 'ws://127.0.0.1:9798').trim();
+  if (mode === 'view') state.viewMode = true;
+  if (mode === 'race') { state.map = 'bang-nguyen'; }
+  if (typeof pc === 'undefined') {
+    const e = $('loadError'); e.classList.remove('hidden');
+    e.textContent = 'Không tải được PlayCanvas Engine từ CDN (mạng/CDN lỗi). Kiểm tra mạng rồi tải lại trang.';
+    return;
+  }
+  if (!state.pcReady) { pendingStart = mode; return; }
+  startGame(mode);
+}
+// Hàng ô số 1-9,0 dưới thanh skill (giống video); 1-3 gắn skill, 4-9,0 là ô trống
+(function buildQuickbar() {
+  const qb = $('quickbar');
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].forEach((k) => {
+    const d = document.createElement('div');
+    d.className = 'qslot' + (['1', '2', '3'].includes(k) ? ' used' : '');
+    d.textContent = k; d.title = ['1', '2', '3'].includes(k) ? 'Skill ' + k : 'Ô nhanh ' + k + ' (trống)';
+    d.addEventListener('click', () => {
+      if (['1', '2', '3'].includes(k)) queueSkill(+k);
+      else chatLog('<b>Hệ thống: ô nhanh ' + k + ' đang trống.</b>');
+    });
+    qb.appendChild(d);
+  });
+})();
+$('btnRace').addEventListener('click', () => requestStart('race'));
+$('btnOnline').addEventListener('click', () => requestStart('online'));
+$('btnOffline').addEventListener('click', () => requestStart('offline'));
+$('btnView').addEventListener('click', () => requestStart('view'));
+</script>
+<script>
+'use strict';
+// ============================== PlayCanvas scene ==============================
+let app = null, camEnt = null, sunEnt = null, mapRoot = null;
+let snowFlakes = []; // {e, speed}
+const dmgNums = []; // {el, pos:{x,y,z}, t}
+const playerTag = document.createElement('div'); playerTag.className = 'nametag';
+const bossTag = document.createElement('div'); bossTag.className = 'nametag';
+$('dmg-layer').appendChild(playerTag); $('dmg-layer').appendChild(bossTag);
+
+function C(r, g, b) { return new pc.Color(r, g, b); }
+function mat(color, opts = {}) {
+  const m = new pc.StandardMaterial();
+  m.diffuse = C(color[0], color[1], color[2]);
+  if (opts.emissive) { m.emissive = C(opts.emissive[0], opts.emissive[1], opts.emissive[2]); m.emissiveIntensity = opts.ei || 1; }
+  if (opts.metal) m.metalness = opts.metal;
+  if (opts.gloss !== undefined) m.gloss = opts.gloss;
+  if (opts.map) { m.diffuseMap = opts.map; }
+  if (opts.transparent) { m.transparent = true; m.opacity = opts.opacity !== undefined ? opts.opacity : 0.8; }
+  m.update(); return m;
+}
+function box(parent, w, h, d, material, x, y, z, shadow = true) {
+  const e = new pc.Entity('box'); e.addComponent('model', { type: 'box' });
+  e.model.material = material; e.setLocalScale(w, h, d); e.setLocalPosition(x, y, z);
+  if (shadow) e.model.castShadows = true;
+  parent.addChild(e); return e;
+}
+function cyl(parent, rTop, rBot, h, material, x, y, z, shadow = true) {
+  const e = new pc.Entity('cyl'); e.addComponent('model', { type: 'cylinder' });
+  e.model.material = material; e.setLocalScale(rTop * 2, h, rBot * 2); e.setLocalPosition(x, y, z);
+  if (shadow) e.model.castShadows = true;
+  parent.addChild(e); return e;
+}
+function cone(parent, r, h, material, x, y, z, shadow = true) {
+  const e = new pc.Entity('cone'); e.addComponent('model', { type: 'cone' });
+  e.model.material = material; e.setLocalScale(r * 2, h, r * 2); e.setLocalPosition(x, y, z);
+  if (shadow) e.model.castShadows = true;
+  parent.addChild(e); return e;
+}
+function sph(parent, r, material, x, y, z, shadow = true) {
+  const e = new pc.Entity('sph'); e.addComponent('model', { type: 'sphere' });
+  e.model.material = material; e.setLocalScale(r * 2, r * 2, r * 2); e.setLocalPosition(x, y, z);
+  if (shadow) e.model.castShadows = true;
+  parent.addChild(e); return e;
+}
+function canvasTexture(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const tex = new pc.Texture(app.graphicsDevice, { width: w, height: h, format: pc.PIXELFORMAT_R8_G8_B8_A8 });
+  tex.setSource(c);
+  tex.addressU = pc.ADDRESS_REPEAT; tex.addressV = pc.ADDRESS_REPEAT;
+  if (repeat) { tex.minFilter = pc.FILTER_LINEAR_MIPMAP_LINEAR; }
+  return tex;
+}
+let snowTex = null, grassTex = null, woodTex = null;
+function makeTextures() {
+  snowTex = canvasTexture(512, 512, (g) => {
+    g.fillStyle = '#f4f8fc'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 5200; i++) {
+      const a = 0.05 + Math.random() * 0.16;
+      g.fillStyle = Math.random() < 0.5 ? `rgba(180,205,230,${a})` : `rgba(255,255,255,${a})`;
+      g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2.5, 0, 7); g.fill();
+    }
+  }, true);
+  grassTex = canvasTexture(512, 512, (g) => {
+    g.fillStyle = '#5d8a4a'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 6000; i++) {
+      const a = 0.08 + Math.random() * 0.2;
+      g.fillStyle = Math.random() < 0.5 ? `rgba(40,90,30,${a})` : `rgba(140,190,100,${a})`;
+      g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2.5, 0, 7); g.fill();
+    }
+  }, true);
+  woodTex = canvasTexture(256, 256, (g) => {
+    g.fillStyle = '#7a5230'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 32) {
+      g.fillStyle = y % 64 ? '#6b4526' : '#86603a'; g.fillRect(0, y, 256, 30);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, y + 30, 256, 2);
+    }
+  }, true);
+}
+function groundMaterial(mapKey, tint) {
+  const m = new pc.StandardMaterial();
+  m.diffuseMap = mapKey === 'grass' ? grassTex : snowTex;
+  if (tint) { m.diffuse = C(tint[0], tint[1], tint[2]); }
+  try { m.diffuseMapTiling = new pc.Vec2(24, 24); } catch (e) { /* v2 không có tiling thì để mặc định */ }
+  m.diffuse = C(1, 1, 1); m.gloss = 0; m.update(); return m;
+}
+
+// --- humanoid / animals (procedural, giống bản Three.js) ---
+function makeHumanoid(color, isBoss = false) {
+  const g = new pc.Entity('humanoid'); const s = isBoss ? 1.5 : 1;
+  const m = mat(color, { gloss: 0.1 });
+  cyl(g, 0.34 * s, 0.5 * s, 1.15 * s, m, 0, 0.58 * s, 0); // robe
+  box(g, 0.62 * s, 0.55 * s, 0.36 * s, m, 0, 1.35 * s, 0); // chest
+  sph(g, 0.26 * s, mat([0.95, 0.78, 0.61], { gloss: 0.2 }), 0, 1.85 * s, 0); // head
+  cone(g, 0.3 * s, 0.35 * s, mat([0.13, 0.13, 0.15]), 0, 2.08 * s, 0); // hat
+  const armL = box(g, 0.16 * s, 0.62 * s, 0.16 * s, m, -0.42 * s, 1.32 * s, 0);
+  const armR = box(g, 0.16 * s, 0.62 * s, 0.16 * s, m, 0.42 * s, 1.32 * s, 0);
+  const blade = box(g, 0.07 * s, 1.05 * s, 0.02 * s, mat([0.87, 0.9, 0.93], { metal: 0.85, gloss: 0.7 }), 0.48 * s, 1.35 * s, 0.15 * s);
+  box(g, 0.16 * s, 0.08 * s, 0.06 * s, mat([0.42, 0.29, 0.12]), 0.48 * s, 0.85 * s, 0.15 * s);
+  g.userData = { armL, armR, blade };
+  return g;
+}
+function makeDeer(tint) {
+  const g = new pc.Entity('deer'); const m = mat(tint || [0.60, 0.42, 0.25]);
+  box(g, 1.5, 0.8, 0.6, m, 0, 1.05, 0);
+  box(g, 0.45, 0.5, 0.45, m, 0.9, 1.55, 0);
+  box(g, 0.35, 0.22, 0.3, mat([0.48, 0.32, 0.19]), 1.2, 1.42, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const a = cyl(g, 0.04, 0.06, 0.8, mat([0.23, 0.16, 0.09]), 0.85, 2.0, sz * 0.16);
+    a.setLocalEulerAngles(0, 0, sx * 20);
+  }
+  for (const [lx, lz] of [[-0.55, -0.2], [-0.55, 0.2], [0.55, -0.2], [0.55, 0.2]])
+    cyl(g, 0.07, 0.07, 0.75, mat([0.48, 0.32, 0.19]), lx, 0.38, lz);
+  return g;
+}
+function makeWolf(tint) {
+  const g = new pc.Entity('wolf'); const m = mat(tint || [0.49, 0.54, 0.63]);
+  box(g, 1.35, 0.62, 0.5, m, 0, 0.85, 0);
+  box(g, 0.5, 0.42, 0.42, mat(tint ? [tint[0] * 0.85, tint[1] * 0.85, tint[2] * 0.85] : [0.43, 0.49, 0.58]), 0.82, 1.15, 0);
+  for (const sz of [-0.14, 0.14]) cone(g, 0.11, 0.28, mat([0.35, 0.42, 0.5]), 0.7, 1.45, sz);
+  const tail = cone(g, 0.16, 0.8, mat([0.35, 0.42, 0.5]), -0.95, 0.95, 0); tail.setLocalEulerAngles(0, 0, 70);
+  for (const [lx, lz] of [[-0.5, -0.16], [-0.5, 0.16], [0.5, -0.16], [0.5, 0.16]])
+    cyl(g, 0.06, 0.06, 0.55, mat([0.35, 0.42, 0.5]), lx, 0.28, lz);
+  return g;
+}
+function addHpBar(group, y, w) {
+  const bg = box(group, w, 0.14, 0.02, mat([0.07, 0.07, 0.07]), 0, y, 0, false);
+  const fg = box(group, w, 0.1, 0.02, mat([0.2, 0.87, 0.33]), 0, y, 0.02, false);
+  return { bg, fg, w };
+}
+
+// --- map builders ---
+function addPine(root, x, z, s) {
+  const g = new pc.Entity('pine');
+  cyl(g, 0.22 * s, 0.3 * s, 1.6 * s, mat([0.36, 0.23, 0.13]), 0, 0.8 * s, 0);
+  cone(g, 1.7 * s, 2.6 * s, mat([0.12, 0.42, 0.23]), 0, 2.4 * s, 0);
+  cone(g, 1.2 * s, 2 * s, mat([0.16, 0.49, 0.27]), 0, 3.7 * s, 0);
+  cone(g, 0.85 * s, 0.9 * s, mat([1, 1, 1]), 0, 4.7 * s, 0);
+  g.setLocalPosition(x, 0, z); root.addChild(g);
+}
+function addBamboo(root, x, z, s) {
+  const g = new pc.Entity('bamboo');
+  cyl(g, 0.09 * s, 0.11 * s, 6 * s, mat([0.25, 0.55, 0.25]), 0, 3 * s, 0);
+  cone(g, 0.9 * s, 1.6 * s, mat([0.2, 0.5, 0.22]), 0, 6.4 * s, 0);
+  cone(g, 0.6 * s, 1.2 * s, mat([0.3, 0.62, 0.28]), 0, 7.2 * s, 0);
+  g.setLocalPosition(x, 0, z); root.addChild(g);
+}
+function addMountains(root, snowy) {
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.2, r = 150 + (i % 3) * 18, h = 34 + (i % 4) * 12;
+    cone(root, 26, h, mat(snowy ? [0.56, 0.66, 0.75] : [0.45, 0.5, 0.48]), Math.cos(a) * r, h / 2 - 2, Math.sin(a) * r);
+    cone(root, 11, h * 0.35, mat([1, 1, 1]), Math.cos(a) * r, h - h * 0.17, Math.sin(a) * r);
+  }
+}
+function buildBangNguyen(root) {
+  const ground = new pc.Entity('ground'); ground.addComponent('model', { type: 'plane' });
+  ground.model.material = groundMaterial('snow'); ground.setLocalScale(220, 1, 220); ground.setLocalPosition(0, 0, 0);
+  root.addChild(ground);
+  // frozen lake (62,-8)
+  cyl(root, 16, 16, 0.1, mat([0.62, 0.83, 0.91], { metal: 0.4, gloss: 0.8 }), 62, 0.05, -8, false);
+  addMountains(root, true);
+  // pines, seed 1337, blocked: tavern (14,40) r12, camp (0,-60) r13, bridge (30,0) r9, spawn corridor |x|<7 z 26..54
+  let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const blocked = (x, z) => (Math.hypot(x - 14, z - 40) < 12) || (Math.hypot(x, z + 60) < 13) ||
+    (Math.hypot(x - 30, z) < 9) || (Math.abs(x) < 7 && z > 26 && z < 54);
+  let placed = 0, guard = 0;
+  while (placed < 80 && guard++ < 900) {
+    const x = (rnd() * 2 - 1) * 88, z = (rnd() * 2 - 1) * 88;
+    if (blocked(x, z)) continue;
+    addPine(root, x, z, 0.8 + rnd() * 0.9); placed++;
+  }
+  // Ngoc Lo Quan tavern (14,40)
+  const tav = new pc.Entity('tavern');
+  box(tav, 12, 4.5, 8, mat([1, 1, 1], { map: woodTex }), 0, 2.25, 0);
+  const roof = cone(tav, 8.6, 3.2, mat([0.29, 0.18, 0.10]), 0, 6, 0); roof.setLocalEulerAngles(0, 45, 0); roof.setLocalScale(9.9, 3.2, 7.3);
+  const sroof = cone(tav, 8.8, 1.1, mat([1, 1, 1]), 0, 7.1, 0); sroof.setLocalEulerAngles(0, 45, 0); sroof.setLocalScale(10.1, 1.1, 7.5);
+  box(tav, 4.4, 1, 0.2, mat([0.54, 0.12, 0.12]), 0, 4.6, 4.15);
+  box(tav, 2.2, 3.2, 0.2, mat([0.18, 0.10, 0.05]), 0, 1.6, 4.05);
+  for (const sx of [-1, 1]) sph(tav, 0.45, mat([1, 0.33, 0.2], { emissive: [0.67, 0.13, 0], ei: 0.9 }), sx * 3.4, 3.4, 4.3);
+  tav.setLocalPosition(14, 0, 40); root.addChild(tav);
+  // wooden bridge (30,0)
+  const br = new pc.Entity('bridge');
+  for (let i = 0; i < 7; i++)
+    box(br, 3.4, 0.18, 1.1, mat([1, 1, 1], { map: woodTex }), 0, 0.5 + Math.sin((i / 6) * Math.PI) * 0.9, -3.6 + i * 1.2);
+  for (const sx of [-1.7, 1.7]) box(br, 0.15, 0.9, 7.6, mat([0.36, 0.23, 0.13]), sx, 1.3, 0);
+  br.setLocalPosition(30, 0, 0); root.addChild(br);
+  // boss camp (0,-60)
+  const camp = new pc.Entity('camp');
+  for (let i = 0; i < 9; i++) cyl(camp, 0.18, 0.22, 2.6, mat([0.29, 0.18, 0.10]), -8 + i * 2, 1.3, 0);
+  box(camp, 17, 0.25, 0.25, mat([0.36, 0.23, 0.13]), 0, 1.9, 0);
+  for (const sx of [-9, 9]) {
+    cyl(camp, 0.25, 0.3, 2.2, mat([0.23, 0.23, 0.23]), sx, 1.1, 1.5);
+    cone(camp, 0.5, 1, mat([1, 0.47, 0.13], { emissive: [1, 0.27, 0], ei: 1.4 }), sx, 2.6, 1.5);
+  }
+  box(camp, 3, 2, 3, mat([0.54, 0.58, 0.63]), 0, 1, -3);
+  camp.setLocalPosition(0, 0, -60); root.addChild(camp);
+}
+function buildHoaSon(root) {
+  const ground = new pc.Entity('ground'); ground.addComponent('model', { type: 'plane' });
+  ground.model.material = groundMaterial('grass'); ground.setLocalScale(220, 1, 220);
+  root.addChild(ground);
+  addMountains(root, false);
+  // bamboo groves: 70 stalks, blocked: pavilion (0,-60) r14, steps corridor |x|<6 z 0..40, spawn corridor |x|<7 z 26..54
+  let seed = 2026; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const blocked = (x, z) => (Math.hypot(x, z + 60) < 14) || (Math.abs(x) < 6 && z > -10 && z < 42);
+  let placed = 0, guard = 0;
+  while (placed < 70 && guard++ < 900) {
+    const x = (rnd() * 2 - 1) * 88, z = (rnd() * 2 - 1) * 88;
+    if (blocked(x, z)) continue;
+    addBamboo(root, x, z, 0.8 + rnd() * 0.7); placed++;
+  }
+  // a few pines mixed in
+  for (let i = 0; i < 12; i++) addPine(root, -70 + i * 13, -70 + (i % 3) * 20, 0.9);
+  // stream (blue strip, east)
+  box(root, 6, 0.08, 60, mat([0.45, 0.75, 0.9], { metal: 0.3, gloss: 0.8 }), 55, 0.04, 0, false);
+  // stone steps from spawn to pavilion
+  for (let i = 0; i < 10; i++)
+    box(root, 5, 0.3, 1.6, mat([0.55, 0.58, 0.6]), 0, 0.15, -6 - i * 4.5, false);
+  // Hoa Son pavilion (0,-60): platform + pillars + pyramid roof + lanterns
+  const pav = new pc.Entity('pavilion');
+  box(pav, 14, 1, 12, mat([0.55, 0.55, 0.55]), 0, 0.5, 0);
+  for (const [px, pz] of [[-5, -4], [5, -4], [-5, 4], [5, 4]])
+    cyl(pav, 0.3, 0.35, 5, mat([0.55, 0.15, 0.12]), px, 3.5, pz);
+  const proof = cone(pav, 9.5, 3.5, mat([0.75, 0.2, 0.15]), 0, 7.5, 0); proof.setLocalEulerAngles(0, 45, 0); proof.setLocalScale(11, 3.5, 9.5);
+  box(pav, 4, 1, 0.2, mat([0.85, 0.7, 0.2]), 0, 5, 6.1);
+  for (const sx of [-1, 1]) sph(pav, 0.45, mat([1, 0.33, 0.2], { emissive: [0.67, 0.13, 0], ei: 0.9 }), sx * 3.4, 4, 6.2);
+  pav.setLocalPosition(0, 0, -60); root.addChild(pav);
+  // stone lanterns along steps
+  for (const [lx, lz] of [[-4, -10], [4, -20], [-4, -30], [4, -40]]) {
+    box(root, 0.8, 1.2, 0.8, mat([0.6, 0.62, 0.65]), lx, 0.6, lz);
+    sph(root, 0.35, mat([1, 0.8, 0.4], { emissive: [1, 0.5, 0.1], ei: 0.8 }), lx, 1.5, lz);
+  }
+  // cliff rocks
+  for (const [rx, rz, s] of [[-80, -40, 8], [75, -70, 10], [-70, 60, 7], [80, 50, 9]])
+    box(root, s, s * 0.8, s, mat([0.5, 0.52, 0.5]), rx, s * 0.4, rz);
+}
+function addBigTree(root, x, z, s) {
+  const g = new pc.Entity('bigtree');
+  cyl(g, 0.35 * s, 0.5 * s, 3.5 * s, mat([0.35, 0.23, 0.13]), 0, 1.75 * s, 0);
+  sph(g, 2.6 * s, mat([0.16, 0.45, 0.2]), 0, 4.6 * s, 0);
+  sph(g, 1.8 * s, mat([0.22, 0.55, 0.25]), 1.4 * s, 3.8 * s, 0.6 * s);
+  sph(g, 1.6 * s, mat([0.18, 0.5, 0.22]), -1.3 * s, 4 * s, -0.5 * s);
+  g.setLocalPosition(x, 0, z); root.addChild(g);
+}
+function buildLangChai(root) {
+  const ground = new pc.Entity('ground'); ground.addComponent('model', { type: 'plane' });
+  ground.model.material = groundMaterial('grass', [0.75, 1, 0.72]); // cỏ xanh tươi
+  ground.setLocalScale(220, 1, 220);
+  root.addChild(ground);
+  addMountains(root, false);
+  // sông xanh phía đông (58, 0), rộng 8, dài 80
+  box(root, 8, 0.08, 80, mat([0.25, 0.6, 0.9], { metal: 0.35, gloss: 0.85 }), 58, 0.04, 0, false);
+  // cầu đá nhỏ bắc qua sông
+  for (let i = 0; i < 5; i++)
+    box(root, 1.4, 0.25, 3, mat([0.6, 0.62, 0.65]), 52 + i * 1.6, 0.3 + Math.sin((i / 4) * Math.PI) * 0.5, 10, false);
+  // đường đá từ spawn lên làng (z 24 -> -30)
+  for (let i = 0; i < 14; i++)
+    box(root, 4, 0.12, 2.6, mat([0.62, 0.6, 0.55]), (i % 2 ? 0.3 : -0.3), 0.06, 20 - i * 4, false);
+  // rừng trúc 40 + cây to 8 + thông 10
+  let seed = 777; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const blocked = (x, z) => (Math.hypot(x, z + 40) < 15) || (Math.abs(x) < 6 && z > -10 && z < 26) || (Math.abs(x - 58) < 8);
+  let placed = 0, guard = 0;
+  while (placed < 40 && guard++ < 700) {
+    const x = (rnd() * 2 - 1) * 85, z = (rnd() * 2 - 1) * 85;
+    if (blocked(x, z)) continue;
+    addBamboo(root, x, z, 0.8 + rnd() * 0.7); placed++;
+  }
+  for (const [tx, tz] of [[-25, -10], [25, -5], [-40, 20], [35, 30], [-15, -55], [20, -55], [-55, -30], [45, -45]])
+    addBigTree(root, tx, tz, 1 + rnd() * 0.5);
+  for (let i = 0; i < 10; i++) addPine(root, -75 + i * 15, -75 + (i % 3) * 18, 0.9);
+  // vách đá
+  for (const [rx, rz, s] of [[-82, -45, 9], [78, -70, 10], [-72, 62, 8], [82, 55, 9]])
+    box(root, s, s * 0.8, s, mat([0.55, 0.55, 0.5]), rx, s * 0.4, rz);
+  // nhà làng chài quanh (0,-40): tường trắng + mái ngói đỏ, cửa gỗ
+  const houses = [[-12, -38, 0], [12, -38, 0], [-12, -52, 0], [12, -52, 0], [0, -62, 0]];
+  for (const [hx, hz, ry] of houses) {
+    const h = new pc.Entity('house');
+    box(h, 7, 3.5, 6, mat([0.93, 0.9, 0.82]), 0, 1.75, 0);
+    const roof = cone(h, 5.2, 2.2, mat([0.72, 0.25, 0.15]), 0, 4.6, 0); roof.setLocalEulerAngles(0, 45, 0); roof.setLocalScale(6, 2.2, 5.2);
+    box(h, 1.6, 2.4, 0.2, mat([0.4, 0.26, 0.12]), 0, 1.2, 3.05);
+    for (const sx of [-2.2, 2.2]) sph(h, 0.35, mat([1, 0.8, 0.4], { emissive: [1, 0.5, 0.1], ei: 0.8 }), sx, 2.6, 3.1);
+    h.setLocalPosition(hx, 0, hz); h.setLocalEulerAngles(0, ry, 0); root.addChild(h);
+  }
+  // thuyền nhỏ trên sông
+  const boat = new pc.Entity('boat');
+  box(boat, 1.6, 0.5, 5, mat([0.45, 0.3, 0.15]), 0, 0.3, 0);
+  cyl(boat, 0.08, 0.08, 3, mat([0.35, 0.23, 0.13]), 0, 1.8, 0);
+  box(boat, 1.8, 1.6, 0.1, mat([0.9, 0.85, 0.7]), 0, 2, 0);
+  boat.setLocalPosition(58, 0, -20); root.addChild(boat);
+}
+function buildMap(mapKey) {
+  if (mapRoot) { mapRoot.destroy(); mapRoot = null; }
+  snowFlakes = [];
+  const def = MAPS[mapKey];
+  mapRoot = new pc.Entity('map-' + mapKey);
+  app.root.addChild(mapRoot);
+  if (mapKey === 'hoa-son') buildHoaSon(mapRoot);
+  else if (mapKey === 'lang-chai') buildLangChai(mapRoot);
+  else buildBangNguyen(mapRoot);
+  // snowfall / falling leaves: 100 small white/green spheres, recycled
+  const flakeMat = mat(mapKey === 'hoa-son' ? [0.85, 0.95, 0.7] : [1, 1, 1], { gloss: 0 });
+  for (let i = 0; i < 100; i++) {
+    const f = sph(mapRoot, 0.12, flakeMat, (Math.random() * 2 - 1) * 90, Math.random() * 40, (Math.random() * 2 - 1) * 90, false);
+    snowFlakes.push({ e: f, speed: 2 + Math.random() * 3 });
+  }
+  // v2: scene.fog là getter trả về đối tượng Fog — set thuộc tính của nó, không gán lại
+  const fog = app.scene.fog;
+  fog.type = pc.FOG_LINEAR; fog.start = def.fogStart; fog.end = def.fogEnd;
+  fog.color.set(def.fog[0], def.fog[1], def.fog[2]);
+  camEnt.camera.clearColor = C(def.sky[0], def.sky[1], def.sky[2]);
+  $('bossname').textContent = '👹 ' + def.bossName + ' · Lv' + def.bossLevel;
+  $('coords').textContent = def.label + ' (0, 24)';
+}
+</script>
+<script>
+'use strict';
+// ============================== Entities (players / monsters) ==============================
+function monsterMeshFor(def, kind) {
+  if (state.map === 'lang-chai') {
+    if (kind === 2) return makeHumanoid([0.25, 0.45, 0.7], true); // Lão Ngư Ông
+    if (kind === 1) return makeWolf([0.75, 0.78, 0.82]); // Cua Bạc
+    return makeDeer([0.9, 0.6, 0.2]); // Cá Chép
+  }
+  if (state.map === 'hoa-son') {
+    if (kind === 2) return makeHumanoid([0.92, 0.92, 0.88], true);
+    if (kind === 1) return makeWolf([0.85, 0.5, 0.15]); // Hổ Hoa Sơn
+    return makeDeer([0.45, 0.4, 0.35]); // Khỉ Núi
+  }
+  if (kind === 2) return makeHumanoid([0.55, 0.2, 0.65], true);
+  if (kind === 1) return makeWolf();
+  return makeDeer();
+}
+function ensurePlayerEnt(p) {
+  let e = state.players.get(p.id);
+  if (e) return e;
+  const g = makeHumanoid(CLASS_RGB[p.cls] || CLASS_RGB[0]);
+  g.setLocalPosition(p.pos.x, p.pos.y, p.pos.z);
+  const hp = addHpBar(g, 2.5, 1.6);
+  app.root.addChild(g);
+  e = { data: p, mesh: g, hpBar: hp, armL: g.userData.armL, armR: g.userData.armR, blade: g.userData.blade };
+  state.players.set(p.id, e); return e;
+}
+function ensureMonsterEnt(m) {
+  let e = state.monsters.get(m.id);
+  if (e) return e;
+  const g = monsterMeshFor(MAPS[state.map], m.kind);
+  g.setLocalPosition(m.pos.x, m.pos.y, m.pos.z);
+  const hp = addHpBar(g, m.kind === 2 ? 3.4 : 2.3, m.kind === 2 ? 2.6 : 1.6);
+  app.root.addChild(g);
+  e = { data: m, mesh: g, hpBar: hp };
+  state.monsters.set(m.id, e); return e;
+}
+function removeEnt(map, id) { const e = map.get(id); if (e) { e.mesh.destroy(); map.delete(id); } }
+function applySnapshot(snap) {
+  const seenP = new Set(), seenM = new Set();
+  for (const p of snap.players) {
+    seenP.add(p.id);
+    const e = ensurePlayerEnt(p); e.data = p;
+    e.mesh.setLocalPosition(p.pos.x, p.pos.y, p.pos.z);
+    e.mesh.setLocalEulerAngles(0, -p.yaw * 180 / Math.PI + 180, 0);
+    const f = Math.max(0.001, p.hp / p.maxHp);
+    e.hpBar.fg.setLocalScale(e.hpBar.w * f, 0.1, 0.02);
+    e.hpBar.fg.setLocalPosition(-(1 - f) * e.hpBar.w / 2, 2.5, 0.02);
+    if (p.id === state.playerId) {
+      state.me.pos = { x: p.pos.x, y: p.pos.y, z: p.pos.z };
+      state.me.hp = p.hp; state.me.maxHp = p.maxHp; state.me.mp = p.mp; state.me.maxMp = p.maxMp;
+      state.me.flying = p.flying;
+    }
+  }
+  for (const m of snap.monsters) {
+    if (!m.alive) { removeEnt(state.monsters, m.id); continue; }
+    seenM.add(m.id);
+    const e = ensureMonsterEnt(m); e.data = m;
+    e.mesh.setLocalPosition(m.pos.x, m.pos.y, m.pos.z);
+    const f = Math.max(0.001, m.hp / m.maxHp);
+    e.hpBar.fg.setLocalScale(e.hpBar.w * f, 0.1, 0.02);
+    e.hpBar.fg.setLocalPosition(-(1 - f) * e.hpBar.w / 2, m.kind === 2 ? 3.4 : 2.3, 0.02);
+  }
+  for (const id of [...state.players.keys()]) if (!seenP.has(id)) removeEnt(state.players, id);
+  for (const id of [...state.monsters.keys()]) if (!seenM.has(id)) removeEnt(state.monsters, id);
+  const boss = snap.monsters.find((m) => m.kind === 2);
+  if (boss) $('bosshp').style.width = (100 * boss.hp / boss.maxHp) + '%';
+  for (const ev of snap.skillEvents || []) onSkillEvent(ev);
+}
+function spawnDamage(worldPos, amount, cls) {
+  const el = document.createElement('div');
+  el.className = 'dmgnum' + (cls ? ' ' + cls : '');
+  el.textContent = (amount > 0 ? '-' : '+') + Math.abs(amount);
+  $('dmg-layer').appendChild(el);
+  dmgNums.push({ el, pos: { x: worldPos.x, y: worldPos.y + 2, z: worldPos.z }, t: 0 });
+}
+function onSkillEvent(ev) {
+  if (ev.damage !== 0) spawnDamage(ev.target, ev.damage, ev.damage < 0 ? 'heal' : '');
+  if (ev.damage > 0 && ev.casterId === state.playerId) bumpCombo();
+  // skill burst: expanding emissive sphere, removed after 0.6s
+  const fx = sph(app.root, 0.5, mat([1, 0.8, 0.2], { emissive: [1, 0.6, 0.1], ei: 1.5, transparent: true, opacity: 0.7 }),
+    ev.target.x, 1, ev.target.z, false);
+  let t = 0; const iv = setInterval(() => {
+    t += 0.05; const s = 0.5 + t * 6; fx.setLocalScale(s, s, s);
+    if (t > 0.6) { clearInterval(iv); fx.destroy(); }
+  }, 50);
+}
+
+// ---------- EXP / Liên thực / nhiệm vụ (theo video) ----------
+function gainExp(n) {
+  state.exp += n;
+  while (state.exp >= state.expMax) { state.exp -= state.expMax; state.level++; state.expMax = 100 + (state.level - 1) * 20; }
+  $('expfill').style.width = (100 * state.exp / state.expMax) + '%';
+  $('exptext').textContent = state.exp + '/' + state.expMax;
+  $('lvtext').textContent = 'Lv' + state.level;
+}
+function bumpCombo() {
+  state.combo++; state.comboTimer = 3;
+  const c = $('combo'); c.classList.remove('hidden');
+  c.textContent = 'Liên thực ' + Math.min(state.combo, 5) + '/5' + (state.combo > 5 ? ' · ' + state.combo + ' hit' : '');
+}
+function updateQuest() {
+  $('qname').textContent = state.map === 'lang-chai' ? 'Đánh bại quái Làng Chài' :
+    state.map === 'hoa-son' ? 'Đánh bại quái Hoa Sơn' : 'Đánh bại quái Băng Nguyên';
+  $('qprog').textContent = state.questDone ? '✓ Hoàn thành! Đánh thêm quái để nhận nhiệm vụ mới.'
+    : 'Đã giết ' + state.questKills + '/' + state.questTarget + ' quái';
+}
+function onMonsterKilled() {
+  state.questKills++; gainExp(20); bumpCombo();
+  if (state.questKills >= state.questTarget && !state.questDone) {
+    state.questDone = true;
+    chatLog('<b style="color:#ffd97a">Nhiệm vụ 60 hoàn thành! Nhận 200 EXP.</b>');
+    gainExp(200);
+  }
+  updateQuest();
+}
+// Đồng hồ trong game chạy theo giờ thật (giống video: "08:22 buổi sáng")
+function updateGameClock() {
+  const d = new Date(); const hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
+  const period = hh >= 5 && hh < 11 ? 'buổi sáng' : hh >= 11 && hh < 13 ? 'buổi trưa' :
+    hh >= 13 && hh < 18 ? 'buổi chiều' : hh >= 18 && hh < 23 ? 'buổi tối' : 'ban đêm';
+  $('gametime').textContent = String(hh).padStart(2, '0') + ':' + mm + ' ' + period;
+}
+setInterval(updateGameClock, 1000);
+
+// ============================== Offline sim (same rules as server / Three.js) ==============================
+function startOffline() {
+  const def = MAPS[state.map];
+  const mk = (d, i) => ({ id: 1000 + i * 7 + Math.floor(Math.random() * 6), kind: d.kind, level: d.level,
+    pos: { x: d.x, y: 0, z: d.z }, hp: d.hp, maxHp: d.hp, alive: true, home: { x: d.x, z: d.z }, atkCd: 0, respawnAt: 0 });
+  state.offline = { monsters: def.monsters.map(mk), now: 0, shieldUntil: 0 };
+  state.me.pos = { x: def.spawn.x, y: 0, z: def.spawn.z };
+  state.me.hp = 1000; state.me.mp = 500; state.me.flying = false;
+  state.questKills = 0; state.questDone = false; state.combo = 0; state.comboTimer = 0;
+  $('combo').classList.add('hidden'); updateQuest();
+  chatLog('<b style="color:#ffb15e">Hệ thống: đang chơi OFFLINE — ' + def.label + ', quái/boss AI local, không cần server.</b>');
+  setStatus('OFFLINE — ' + def.label, 'offline');
+}
+function offlineTick(dt) {
+  const o = state.offline; if (!o) return;
+  o.now += dt; const me = state.me;
+  // movement (shared with online input handling)
+  movePlayer(dt);
+  // skill cast (local)
+  if (state.skillQueued) {
+    const slot = state.skillQueued; state.skillQueued = 0;
+    const def = SKILLS[state.cls][slot - 1];
+    if (state.cooldowns[slot - 1] <= o.now && me.mp >= def.mp) {
+      me.mp -= def.mp; state.cooldowns[slot - 1] = o.now + def.cd;
+      const origin = { ...me.pos };
+      if (def.dmg < 0) { me.hp = Math.min(me.maxHp, me.hp - def.dmg); onSkillEvent({ casterId: 0, slot, origin, target: origin, damage: def.dmg, targetId: 0 }); }
+      else if (def.dmg === 0) { o.shieldUntil = o.now + 5; onSkillEvent({ casterId: 0, slot, origin, target: origin, damage: 0, targetId: 0 }); }
+      else {
+        let hit = false;
+        for (const m of o.monsters) {
+          if (!m.alive) continue;
+          const dx = m.pos.x - me.pos.x, dz = m.pos.z - me.pos.z, d = Math.hypot(dx, dz);
+          const inRange = def.radius > 0 ? d <= def.radius + 3 : d <= def.range;
+          if (inRange) {
+            m.hp -= def.dmg; hit = true;
+            onSkillEvent({ casterId: 0, slot, origin, target: { x: m.pos.x, y: 0, z: m.pos.z }, damage: def.dmg, targetId: m.id });
+            if (m.hp <= 0) { m.hp = 0; m.alive = false; m.respawnAt = o.now + 30; onMonsterKilled(); }
+          }
+        }
+        if (!hit) onSkillEvent({ casterId: 0, slot, origin, target: origin, damage: 0, targetId: 0 });
+      }
+    }
+  }
+  // monsters: chase <25m, attack <2.5m
+  for (const m of o.monsters) {
+    if (!m.alive) {
+      if (m.respawnAt && o.now >= m.respawnAt) { m.alive = true; m.hp = m.maxHp; m.pos.x = m.home.x; m.pos.z = m.home.z; m.respawnAt = 0; }
+      continue;
+    }
+    const dx = me.pos.x - m.pos.x, dz = me.pos.z - m.pos.z, d = Math.hypot(dx, dz);
+    if (d < 25 && d > 2.5) {
+      const sp = m.kind === 2 ? 3 : 4.5;
+      m.pos.x += dx / d * sp * dt; m.pos.z += dz / d * sp * dt;
+    } else if (d <= 2.5 && m.atkCd <= o.now) {
+      m.atkCd = o.now + 1.5;
+      if (o.shieldUntil < o.now) {
+        me.hp -= m.kind === 2 ? 180 : 60;
+        spawnDamage({ x: me.pos.x, y: 0, z: me.pos.z }, m.kind === 2 ? 180 : 60, 'hurt');
+        if (me.hp <= 0) {
+          me.hp = me.maxHp; me.pos = { x: MAPS[state.map].spawn.x, y: 0, z: MAPS[state.map].spawn.z };
+          chatLog('<b>Hệ thống: bạn đã ngã xuống, hồi sinh ở ' + (state.map === 'hoa-son' ? 'Hoa Sơn' : 'Ngọc Lộ Quán') + '.</b>');
+        }
+      }
+    }
+  }
+  applySnapshot({
+    tick: Math.floor(o.now * 20),
+    players: [{ id: 1, name: state.name, cls: state.cls, level: 1, pos: { ...me.pos }, yaw: state.yaw,
+      hp: me.hp, maxHp: me.maxHp, mp: me.mp, maxMp: me.maxMp, flying: state.flyHeld, anim: state.flyHeld ? 4 : (state.moveX || state.moveZ ? 2 : 0) }],
+    monsters: o.monsters.map((m) => ({ id: m.id, kind: m.kind, level: m.level, pos: { ...m.pos }, hp: m.hp, maxHp: m.maxHp, alive: m.alive })),
+    skillEvents: [],
+  });
+  state.playerId = 1;
+}
+
+// ============================== Online (direct WS + cereal, like Three.js) ==============================
+function connectOnline() {
+  setStatus('Đang nối ' + state.wsUrl + ' …', 'wait');
+  const ws = new WebSocket(state.wsUrl); ws.binaryType = 'arraybuffer'; state.ws = ws;
+  const to = setTimeout(() => { clearInterval(state.helloIv); if (!state.connected) { ws.close(); onWsFail('hết thời gian nối (20s)'); } }, 20000);
+  const sendHello = () => { if (!state.connected && ws.readyState === 1) ws.send(encodeHello(state.name, state.cls)); };
+  state.helloIv = setInterval(sendHello, 1500);
+  ws.onopen = () => { setTimeout(sendHello, 400); };
+  ws.onerror = () => onWsFail('không mở được WebSocket');
+  ws.onclose = () => {
+    clearInterval(state.helloIv);
+    if (state.mode === 'online' && !state.connected) onWsFail('server đã đóng kết nối');
+    else if (state.mode === 'online') setStatus('Mất kết nối server — bấm F5 để chơi lại, hoặc chơi Offline', 'offline');
+  };
+  ws.onmessage = (ev) => {
+    let f; try { f = decodeFrame(ev.data); } catch (e) { console.warn('bad frame', e); return; }
+    if (f.tag === MsgTag.Welcome) {
+      clearTimeout(to); clearInterval(state.helloIv);
+      state.connected = true; state.playerId = f.msg.playerId;
+      state.me.pos = { x: f.msg.spawn.x, y: f.msg.spawn.y, z: f.msg.spawn.z };
+      setStatus('ONLINE — ' + state.name + ' · ' + CLASS_NAMES[state.cls], 'online');
+      chatLog('<b style="color:#7dff9a">Hệ thống: đã nối server raylib, playerId=' + f.msg.playerId + '.</b>');
+    } else if (f.tag === MsgTag.Snapshot) applySnapshot(f.msg);
+    else if (f.tag === MsgTag.ChatOut) {
+      const who = f.msg.senderId === state.playerId ? 'Bạn' : f.msg.senderName;
+      const color = f.msg.senderName === 'He thong' ? '#ffd97a' : '#cfe3f5';
+      chatLog(`<span style="color:${color}"><b>${escapeHtml(who)}:</b> ${escapeHtml(f.msg.text)}</span>`);
+    }
+  };
+}
+function onWsFail(reason) {
+  setStatus('Không nối được server: ' + reason, 'offline');
+  chatLog(`<b style="color:#ff9a9a">Không nối được server raylib (${escapeHtml(reason)}). Bạn có thể bấm nút "Chơi 1 mình (Offline)" ở màn hình đăng nhập, hoặc kiểm tra server đã chạy <code>./build/Server/huttServer --ws-port 9798</code> chưa.</b>`);
+  $('login').classList.remove('hidden'); $('hud').classList.add('hidden'); state.mode = null;
+}
+function sendInput() {
+  if (state.mode !== 'online' || !state.connected || !state.ws || state.ws.readyState !== 1) return;
+  const skill = state.skillQueued; state.skillQueued = 0;
+  state.ws.send(encodeInput({ tick: ++state.tick, moveX: state.moveX, moveZ: state.moveZ, yaw: state.yaw,
+    jump: state.jumpQueued, fly: state.flyHeld, skill }));
+  state.jumpQueued = false;
+}
+setInterval(sendInput, 50);
+
+// ============================== Đua Phi Vân (offline, chưa nối server) ==============================
+let raceRoot = null, tavernRoot = null, tavernBubbleIv = null;
+const TAVERN_LINES = [
+  ['Tiểu Nhị', 'Nhanh gọn thế này, ghê.'],
+  ['Khách quen', 'Múa đẹp quá, ăn thêm một bát cũng được!'],
+  ['Tiểu Nhị', 'Khách quan dùng thêm trà nhé.'],
+  ['Bà chủ quán', 'Ngọc Lộ Quán cấp 3 — món nào cũng nóng hổi.'],
+];
+function raceGatePos(i) {
+  const a = (i / 9) * Math.PI * 2;
+  return { x: Math.cos(a) * 55, y: 8, z: Math.sin(a) * 55, yaw: a };
+}
+function startRace() {
+  if (state.race && state.race.active) return;
+  if (state.inTavern) exitTavern();
+  if (mapRoot) mapRoot.enabled = false;
+  raceRoot = new pc.Entity('race');
+  app.root.addChild(raceRoot);
+  // biển đêm
+  const sea = new pc.Entity('sea'); sea.addComponent('model', { type: 'plane' });
+  sea.model.material = mat([0.08, 0.2, 0.38], { metal: 0.5, gloss: 0.9 });
+  sea.setLocalScale(320, 1, 320); raceRoot.addChild(sea);
+  // cột đá trên biển
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.4;
+    cyl(raceRoot, 2.5, 4, 14 + (i % 3) * 6, mat([0.4, 0.42, 0.45]), Math.cos(a) * 78, 6, Math.sin(a) * 78);
+    cone(raceRoot, 3, 5, mat([0.32, 0.34, 0.38]), Math.cos(a) * 78, 15 + (i % 3) * 3, Math.sin(a) * 78);
+  }
+  // 9 cổng vàng: vòng tròn phát sáng (14 hạt vàng) + 2 trụ
+  const gateMats = [];
+  for (let i = 0; i < 9; i++) {
+    const gp = raceGatePos(i);
+    const g = new pc.Entity('gate' + i);
+    const gm = mat([1, 0.8, 0.2], { emissive: [1, 0.65, 0.1], ei: i === 0 ? 1.8 : 0.25 });
+    gateMats.push(gm);
+    const rx = Math.cos(gp.yaw), rz = Math.sin(gp.yaw); // hướng tâm
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2;
+      sph(g, 0.55, gm, rx * Math.cos(a) * 5, Math.sin(a) * 5, rz * Math.cos(a) * 5, false);
+    }
+    g.setLocalPosition(gp.x, gp.y, gp.z);
+    raceRoot.addChild(g);
+  }
+  // trời đêm
+  const fog = app.scene.fog;
+  fog.color.set(0.05, 0.08, 0.18); fog.start = 40; fog.end = 220;
+  camEnt.camera.clearColor = C(0.04, 0.07, 0.16);
+  app.scene.ambientLight = C(0.3, 0.35, 0.5);
+  sunEnt.light.intensity = 0.35;
+  for (const [, e] of state.monsters) e.mesh.enabled = false; // quái ngoài trời không hiện trên biển đua
+  const g0 = raceGatePos(0);
+  const startYaw = g0.yaw;
+  state.me.pos = { x: g0.x - (-Math.sin(startYaw)) * 12, y: 8, z: g0.z - Math.cos(startYaw) * 12 };
+  state.me.flying = true; state.yaw = startYaw;
+  const meEnt = ensurePlayerEnt({ id: 1, name: state.name, cls: state.cls, level: state.level,
+    pos: { ...state.me.pos }, yaw: state.yaw, hp: state.me.hp, maxHp: state.me.maxHp,
+    mp: state.me.mp, maxMp: state.me.maxMp, flying: true, anim: 4 });
+  state.race = { active: true, gateIdx: 0, lap: 1, laps: 3, t0: performance.now(),
+    stamina: 100, speed: 13, gateMats, meEnt,
+    ai: RACE_AI_NAMES.map((n, i) => ({ name: n, prog: -i * 0.35, speed: 11 + Math.random() * 6 })) };
+  state.mode = 'race';
+  $('racehud').classList.remove('hidden'); $('stamina').classList.remove('hidden');
+  setStatus('ĐUA PHI VÂN — offline', 'offline');
+  chatLog('<b style="color:#ffd97a">Đua Phi Vân: bay qua 9 cổng vàng, 3 vòng. W/tăng tốc (tốn Thể lực), A/D lái. Offline — chưa nối server.</b>');
+  updateRaceHud();
+}
+function playerRaceProg() {
+  const r = state.race; if (!r) return 0;
+  const gp = raceGatePos(r.gateIdx);
+  const d = Math.hypot(gp.x - state.me.pos.x, gp.z - state.me.pos.z);
+  const frac = Math.max(0, Math.min(1, 1 - d / 38));
+  return (r.lap - 1) * 9 + r.gateIdx + frac;
+}
+function raceRank() {
+  const p = playerRaceProg();
+  return 1 + state.race.ai.filter((a) => a.prog > p).length;
+}
+function updateRaceHud() {
+  const r = state.race; if (!r) return;
+  const t = Math.floor((performance.now() - r.t0) / 1000);
+  $('raceRank').textContent = raceRank() + '/11';
+  $('raceLap').textContent = 'Vòng ' + Math.min(r.lap, 3) + '/3 · Cổng ' + (r.gateIdx + 1) + '/9';
+  $('raceTime').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') +
+    ' · ' + Math.round(r.speed) + ' m/s';
+  $('stamfill').style.width = Math.max(0, r.stamina) + '%';
+}
+function raceTick(dt) {
+  const r = state.race; if (!r) return;
+  // lái: A/D hoặc joystick; W / joystick lên = tăng tốc (tốn thể lực)
+  let steer = 0;
+  if (keys['a'] || keys['arrowleft']) steer -= 1;
+  if (keys['d'] || keys['arrowright']) steer += 1;
+  steer += state.moveX;
+  state.yaw += steer * 0.9 * dt;
+  const boost = keys['w'] || keys['arrowup'] || keys['shift'] || state.moveZ > 0.3;
+  if (boost && r.stamina > 0) { r.speed = Math.min(34, r.speed + 22 * dt); r.stamina -= 22 * dt; }
+  else { r.speed = Math.max(13, r.speed - 10 * dt); r.stamina = Math.min(100, r.stamina + 10 * dt); }
+  state.me.pos.x += -Math.sin(state.yaw) * r.speed * dt;
+  state.me.pos.z += Math.cos(state.yaw) * r.speed * dt;
+  state.me.pos.y = 8 + Math.sin(performance.now() / 700) * 0.4;
+  // AI tiến theo quãng đường của chúng
+  for (const a of r.ai) a.prog += (a.speed / 38) * dt;
+  // qua cổng?
+  const gp = raceGatePos(r.gateIdx);
+  if (Math.hypot(gp.x - state.me.pos.x, gp.y - state.me.pos.y, gp.z - state.me.pos.z) < 7) {
+    r.gateMats[r.gateIdx].emissiveIntensity = 0.25; r.gateMats[r.gateIdx].update();
+    r.gateIdx++;
+    if (r.gateIdx >= 9) {
+      r.gateIdx = 0; r.lap++;
+      if (r.lap > 3) { finishRace(); return; }
+      chatLog('<b style="color:#ffd97a">Hết vòng ' + (r.lap - 1) + '/3 — sang vòng ' + r.lap + '!</b>');
+    }
+    r.gateMats[r.gateIdx].emissiveIntensity = 1.8; r.gateMats[r.gateIdx].update();
+    chatLog('Đã qua cổng ' + (r.gateIdx === 0 ? 9 : r.gateIdx) + '/9 — cổng tiếp theo đã sáng.');
+  }
+  r.meEnt.mesh.setLocalPosition(state.me.pos.x, state.me.pos.y, state.me.pos.z);
+  r.meEnt.mesh.setLocalEulerAngles(0, -state.yaw * 180 / Math.PI + 180, 0);
+  updateRaceHud();
+}
+function finishRace() {
+  const r = state.race;
+  const t = Math.floor((performance.now() - r.t0) / 1000);
+  const rank = raceRank();
+  const timeStr = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  $('raceResultBody').innerHTML = 'Hạng <b style="color:#ffd97a;font-size:22px">' + rank + '/11</b><br>' +
+    'Thời gian: <b>' + timeStr + '</b> · 3 vòng × 9 cổng<br>' +
+    'Đối thủ nhanh nhất: <b>' + RACE_AI_NAMES[0] + '</b><br>' +
+    '<span style="font-size:12px;color:#9db8d2">Đua offline với AI — chưa nối server.</span>';
+  $('raceResult').classList.remove('hidden');
+  r.active = false;
+  $('racehud').classList.add('hidden'); $('stamina').classList.add('hidden');
+  chatLog('<b style="color:#ffd97a">Hết 3 vòng! Hạng ' + rank + '/11, thời gian ' + timeStr + '.</b>');
+}
+function endRace() {
+  if (raceRoot) { raceRoot.destroy(); raceRoot = null; }
+  $('raceResult').classList.add('hidden');
+  $('racehud').classList.add('hidden'); $('stamina').classList.add('hidden');
+  for (const [, e] of state.monsters) e.mesh.enabled = true;
+  state.race = null;
+  sunEnt.light.intensity = 1.6;
+  app.scene.ambientLight = C(0.55, 0.65, 0.8);
+  state.mode = 'offline';
+  buildMap(state.map);
+  for (const id of [...state.players.keys()]) removeEnt(state.players, id);
+  for (const id of [...state.monsters.keys()]) removeEnt(state.monsters, id);
+  startOffline();
+  setStatus('OFFLINE — ' + MAPS[state.map].label, 'offline');
+}
+$('btnExitRace').addEventListener('click', endRace);
+
+// ============================== Ngọc Lộ Quán — nội thất ==============================
+function enterTavern() {
+  if (state.inTavern || state.map !== 'bang-nguyen') return;
+  state.inTavern = true;
+  state.tavernPos = { ...state.me.pos };
+  if (mapRoot) mapRoot.enabled = false;
+  tavernRoot = new pc.Entity('tavern-in');
+  app.root.addChild(tavernRoot);
+  // sàn đá
+  const floor = new pc.Entity('floor'); floor.addComponent('model', { type: 'plane' });
+  floor.model.material = mat([0.55, 0.55, 0.58], { gloss: 0.1 });
+  floor.setLocalScale(26, 1, 18); tavernRoot.addChild(floor);
+  // tường sau + 2 tường bên
+  box(tavernRoot, 26, 4, 0.5, mat([0.72, 0.6, 0.45]), 0, 2, -9);
+  box(tavernRoot, 0.5, 4, 18, mat([0.72, 0.6, 0.45]), -13, 2, 0);
+  box(tavernRoot, 0.5, 4, 18, mat([0.72, 0.6, 0.45]), 13, 2, 0);
+  // quầy
+  box(tavernRoot, 8, 1.2, 1.6, mat([0.4, 0.26, 0.12]), 0, 0.6, -7.5);
+  // 4 bàn gỗ + thảm đỏ + ghế
+  const tables = [[-7, -3], [7, -3], [-7, 3], [7, 3]];
+  for (const [tx, tz] of tables) {
+    box(tavernRoot, 3.6, 0.06, 2.6, mat([1, 0.15, 0.15]), tx, 0.03, tz, false); // thảm đỏ
+    box(tavernRoot, 2.4, 0.18, 1.5, mat([0.45, 0.3, 0.15]), tx, 0.85, tz);
+    for (const [lx, lz] of [[-1, -0.6], [1, -0.6], [-1, 0.6], [1, 0.6]])
+      box(tavernRoot, 0.14, 0.8, 0.14, mat([0.35, 0.23, 0.13]), tx + lx, 0.4, tz + lz);
+    box(tavernRoot, 0.9, 0.5, 0.9, mat([0.4, 0.26, 0.12]), tx + 2, 0.25, tz + 1.2); // ghế
+    sph(tavernRoot, 0.3, mat([1, 0.8, 0.4], { emissive: [1, 0.5, 0.1], ei: 1 }), tx, 3.2, tz); // đèn lồng
+  }
+  // 3 NPC: Tiểu Nhị + 2 khách
+  const npc1 = makeHumanoid([0.3, 0.5, 0.8]); npc1.setLocalPosition(-7, 0, -4.5); tavernRoot.addChild(npc1);
+  const npc2 = makeHumanoid([0.8, 0.4, 0.3]); npc2.setLocalPosition(7, 0, -1.8); tavernRoot.addChild(npc2);
+  const npc3 = makeHumanoid([0.4, 0.7, 0.4]); npc3.setLocalPosition(7, 0, 4.2); tavernRoot.addChild(npc3);
+  state.me.pos = { x: 0, y: 0, z: 6 };
+  state.me.vy = 0;
+  for (const [, e] of state.monsters) e.mesh.enabled = false; // quái ngoài trời không hiện trong quán
+  $('tavernPanel').classList.remove('hidden');
+  $('btnTavern').classList.add('hidden');
+  let li = 0;
+  const showLine = () => {
+    const [who, line] = TAVERN_LINES[li % TAVERN_LINES.length]; li++;
+    const b = $('tavernBubble'); b.textContent = who + ': “' + line + '”'; b.classList.remove('hidden');
+  };
+  showLine();
+  tavernBubbleIv = setInterval(showLine, 6000);
+  chatLog('<b>Đã vào Ngọc Lộ Quán — ngồi ghế nghỉ chân, sinh lực hồi nhanh hơn.</b>');
+}
+function exitTavern() {
+  if (!state.inTavern) return;
+  state.inTavern = false;
+  if (tavernBubbleIv) { clearInterval(tavernBubbleIv); tavernBubbleIv = null; }
+  if (tavernRoot) { tavernRoot.destroy(); tavernRoot = null; }
+  for (const [, e] of state.monsters) e.mesh.enabled = true;
+  if (mapRoot) mapRoot.enabled = true;
+  state.me.pos = state.tavernPos || { x: 14, y: 0, z: 46 };
+  $('tavernPanel').classList.add('hidden');
+  $('tavernBubble').classList.add('hidden');
+}
+$('btnTavern').addEventListener('click', enterTavern);
+$('btnExitTavern').addEventListener('click', exitTavern);
+
+// ============================== Input ==============================
+const keys = {};
+addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === ' ') { state.jumpQueued = true; e.preventDefault(); }
+  if (e.key.toLowerCase() === 'f') state.flyHeld = true;
+  if (e.key.toLowerCase() === 'r' && state.started && state.mode === 'offline' && !state.inTavern) startRace();
+  if (['1', '2', '3'].includes(e.key)) queueSkill(+e.key);
+});
+addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+  if (e.key.toLowerCase() === 'f') state.flyHeld = false;
+});
+function queueSkill(slot) {
+  const now = state.offline ? state.offline.now : performance.now() / 1000;
+  if (state.cooldowns[slot - 1] > now) return;
+  state.skillQueued = slot;
+  state.cooldowns[slot - 1] = now + 0.15; // anti-double-tap
+}
+function refreshSkillButtons() {
+  const names = SKILL_NAMES[state.cls];
+  const now = state.offline ? state.offline.now : performance.now() / 1000;
+  for (let i = 0; i < 3; i++) {
+    const b = $('sk' + (i + 1));
+    // giữ lại span.key / span.cdnum trong nút, chỉ đổi tên skill
+    const keySpan = b.querySelector('.key'), cdSpan = b.querySelector('.cdnum');
+    b.childNodes.forEach((n) => { if (n.nodeType === 3) n.remove(); });
+    b.insertBefore(document.createTextNode(names[i]), cdSpan);
+    const left = state.cooldowns[i] - now;
+    b.classList.toggle('cd', left > 0.15);
+    if (cdSpan) cdSpan.textContent = left > 0.15 ? Math.ceil(left) : '';
+  }
+  $('btnFly').style.opacity = state.flyHeld ? '1' : '0.7';
+}
+// mouse drag = rotate camera (not on HUD)
+let dragging = false, lastX = 0, lastY = 0;
+const canvas = $('game-canvas');
+canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+addEventListener('pointerup', () => { dragging = false; });
+addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  if (state.viewMode) { state.viewAngle += (e.clientX - lastX) * 0.005; }
+  else state.yaw -= (e.clientX - lastX) * 0.005;
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener('wheel', (e) => {
+  if (state.viewMode) { state.viewRadius = Math.max(30, Math.min(120, state.viewRadius + e.deltaY * 0.05)); e.preventDefault(); }
+}, { passive: false });
+// joystick
+let joyId = null, joyCenter = null;
+const joy = $('joy'), knob = $('joyknob');
+function joySet(e) {
+  const r = joy.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2);
+  const len = Math.hypot(dx, dy); if (len > 1) { dx /= len; dy /= len; }
+  knob.style.transform = `translate(${dx * 32}px, ${dy * 32}px)`;
+  state.moveX = dx; state.moveZ = -dy;
+}
+joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); joySet(e); });
+joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joySet(e); });
+joy.addEventListener('pointerup', () => { joyId = null; knob.style.transform = ''; state.moveX = 0; state.moveZ = 0; });
+$('sk1').addEventListener('click', () => queueSkill(1));
+$('sk2').addEventListener('click', () => queueSkill(2));
+$('sk3').addEventListener('click', () => queueSkill(3));
+$('btnFly').addEventListener('pointerdown', () => { state.flyHeld = true; });
+$('btnFly').addEventListener('pointerup', () => { state.flyHeld = false; });
+$('btnJump').addEventListener('click', () => { state.jumpQueued = true; });
+function sendChat() {
+  const inp = $('chatin'); const text = inp.value.trim(); if (!text) return;
+  inp.value = '';
+  if (text.startsWith('/setname ')) {
+    const nm = text.slice(9).trim().slice(0, 20);
+    if (nm) { state.name = nm; $('playerName').value = nm; chatLog('<b>Hệ thống: tên mới: ' + escapeHtml(nm) + '</b>'); }
+    return;
+  }
+  if (state.mode === 'online' && state.ws && state.ws.readyState === 1) state.ws.send(encodeChatIn(text));
+  chatLog(`<span><b>Bạn:</b> ${escapeHtml(text)}</span>`, 'world');
+}
+$('chatsend').addEventListener('click', sendChat);
+$('chatin').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+const MAP_ORDER = ['bang-nguyen', 'hoa-son', 'lang-chai'];
+$('mapbtn').addEventListener('click', () => {
+  const next = MAP_ORDER[(MAP_ORDER.indexOf(state.map) + 1) % MAP_ORDER.length];
+  switchMap(next);
+});
+$('viewbtn').addEventListener('click', () => { state.viewMode = !state.viewMode; $('viewbtn').textContent = state.viewMode ? '▶ Chơi' : '👁 Xem map'; });
+
+function movePlayer(dt) {
+  const me = state.me;
+  let mx = state.moveX, mz = state.moveZ;
+  if (keys['w'] || keys['arrowup']) mz += 1;
+  if (keys['s'] || keys['arrowdown']) mz -= 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  state.moveX = mx; state.moveZ = mz;
+  const sp = state.flyHeld ? 14 : 9;
+  const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+  me.pos.x += (mx * cos - mz * sin) * sp * dt;
+  me.pos.z += (mx * sin + mz * cos) * sp * dt;
+  me.pos.x = Math.max(-90, Math.min(90, me.pos.x));
+  me.pos.z = Math.max(-90, Math.min(90, me.pos.z));
+  if (state.inTavern) { // trong quán chỉ đi quanh sàn đá
+    me.pos.x = Math.max(-11, Math.min(11, me.pos.x));
+    me.pos.z = Math.max(-7, Math.min(7, me.pos.z));
+  }
+  // jump / gravity (ground y=0)
+  if (state.jumpQueued && me.pos.y <= 0.01) { me.vy = 8; state.jumpQueued = false; }
+  if (me.pos.y > 0 || me.vy > 0) {
+    me.vy -= 22 * dt; me.pos.y += me.vy * dt;
+    if (me.pos.y <= 0) { me.pos.y = 0; me.vy = 0; }
+  }
+  if (state.flyHeld) me.pos.y = Math.min(14, me.pos.y + 6 * dt);
+  else if (me.pos.y > 0 && me.vy === 0 && !state.jumpQueued) me.pos.y = Math.max(0, me.pos.y - 6 * dt);
+}
+
+// ============================== Map switch / view mode ==============================
+function switchMap(mapKey) {
+  if (state.inTavern) exitTavern();
+  if (state.mode === 'online') {
+    chatLog('<b style="color:#ff9a9a">Online chỉ chơi được map Băng Nguyên (server raylib chỉ có map này). Muốn chơi Hoa Sơn thì bấm F5 rồi chọn Chơi 1 mình.</b>');
+    return;
+  }
+  state.map = mapKey;
+  for (const id of [...state.players.keys()]) removeEnt(state.players, id);
+  for (const id of [...state.monsters.keys()]) removeEnt(state.monsters, id);
+  buildMap(mapKey);
+  if (state.mode === 'offline') startOffline();
+  else if (state.mode === 'view') { state.me.pos = { ...MAPS[mapKey].spawn }; startOffline(); state.viewMode = true; }
+  chatLog('<b>Đã chuyển sang map ' + MAPS[mapKey].label + '.</b>');
+}
+
+// ============================== Camera / HUD update ==============================
+const _v = { x: 0, y: 0, z: 0 };
+function updateCamera(dt) {
+  const me = state.me;
+  if (state.viewMode) {
+    state.viewAngle += dt * 0.05; // slow auto-orbit
+    const cx = Math.sin(state.viewAngle) * state.viewRadius, cz = Math.cos(state.viewAngle) * state.viewRadius;
+    camEnt.setLocalPosition(cx, state.viewHeight, cz);
+    camEnt.lookAt(0, 0, -10);
+    return;
+  }
+  const camDist = 11, camH = 4.8; // cao hơn trước, giống góc video: thấy nhiều đất/cỏ phía trước
+  const cx = me.pos.x + Math.sin(state.yaw) * camDist;
+  const cz = me.pos.z + Math.cos(state.yaw) * camDist;
+  const cy = me.pos.y + camH + (state.flyHeld ? 2 : 0);
+  camEnt.setLocalPosition(cx, cy, cz);
+  camEnt.lookAt(me.pos.x, me.pos.y + 1.4, me.pos.z);
+}
+function updateHud() {
+  $('hpfill').style.width = (100 * state.me.hp / state.me.maxHp) + '%';
+  $('mpfill').style.width = (100 * state.me.mp / state.me.maxMp) + '%';
+  $('hptext').textContent = Math.max(0, Math.round(state.me.hp)) + '/' + state.me.maxHp;
+  $('mptext').textContent = Math.max(0, Math.round(state.me.mp)) + '/' + state.me.maxMp;
+  $('avatar').textContent = (state.name || 'H').charAt(0).toUpperCase();
+  $('avatar').style.background = 'radial-gradient(circle at 35% 30%, ' + CLASS_COLORS[state.cls] + ', #1b3350)';
+  $('pname').textContent = state.name;
+  $('coords').textContent = '(' + Math.round(state.me.pos.x) + ', ' + Math.round(state.me.pos.z) + ')';
+  $('mapname').textContent = MAPS[state.map].label;
+  $('fps').textContent = state.fps + ' fps';
+  // nút vào tửu quán khi tới gần Ngọc Lộ Quán (Băng Nguyên)
+  const nearTavern = state.map === 'bang-nguyen' && !state.inTavern && !(state.race && state.race.active) &&
+    Math.hypot(state.me.pos.x - 14, state.me.pos.z - 40) < 8;
+  $('btnTavern').classList.toggle('hidden', !nearTavern);
+  const racing = !!(state.race && state.race.active);
+  $('hint').style.display = (racing || state.inTavern) ? 'none' : '';
+  $('bossbar').style.display = (racing || state.inTavern) ? 'none' : '';
+  refreshSkillButtons();
+  // minimap (2D canvas)
+  const cv = $('minimap'), g = cv.getContext('2d');
+  const W = cv.width, px = (x) => (x + 90) / 180 * W, pz = (z) => (z + 90) / 180 * W;
+  // nền địa hình theo map (giống video: minimap thấy địa hình)
+  g.fillStyle = state.map === 'bang-nguyen' ? '#dfe9f2' : state.map === 'lang-chai' ? '#6fae56' : '#5d8a4a';
+  g.fillRect(0, 0, W, W);
+  if (state.map === 'hoa-son') { g.fillStyle = '#5a9bd4'; g.fillRect(px(52), 0, 5, W); } // suối
+  if (state.map === 'lang-chai') {
+    g.fillStyle = '#3a7bd4'; g.fillRect(px(54), 0, 7, W); // sông
+    g.fillStyle = '#9a948a'; g.fillRect(px(-2), pz(20), 4, pz(-30) - pz(20)); // đường đá
+    g.fillStyle = '#8a5a3a'; // nhà làng
+    for (const [hx, hz] of [[-12, -38], [12, -38], [-12, -52], [12, -52], [0, -62]])
+      g.fillRect(px(hx) - 3, pz(hz) - 3, 6, 6);
+  }
+  g.fillStyle = '#7a5230'; g.fillRect(px(state.map === 'hoa-son' ? 0 : 14) - 4, pz(40) - 4, 8, 8); // tavern/pavilion
+  g.fillStyle = '#ff4444'; g.fillRect(px(0) - 4, pz(-60) - 4, 8, 8); // boss camp
+  for (const [, e] of state.monsters) {
+    g.fillStyle = e.data.kind === 2 ? '#ff3333' : '#ffcc44';
+    g.beginPath(); g.arc(px(e.data.pos.x), pz(e.data.pos.z), e.data.kind === 2 ? 4 : 2.5, 0, 7); g.fill();
+  }
+  for (const [, e] of state.players) {
+    g.fillStyle = '#33dd55';
+    g.beginPath(); g.arc(px(e.data.pos.x), pz(e.data.pos.z), 3.5, 0, 7); g.fill();
+  }
+  g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText(MAPS[state.map].label, 6, W - 6);
+  // minimap đua Phi Vân: đường đua hình vòng (giống video)
+  if (state.race && state.race.active) {
+    g.fillStyle = '#0a1a33'; g.fillRect(0, 0, W, W);
+    g.strokeStyle = '#ffd97a'; g.lineWidth = 2;
+    g.beginPath(); g.arc(W / 2, W / 2, 55 / 180 * W, 0, 7); g.stroke();
+    for (let gi = 0; gi < 9; gi++) {
+      const gp = raceGatePos(gi);
+      g.fillStyle = gi === state.race.gateIdx ? '#ffd97a' : '#8a6d1f';
+      g.beginPath(); g.arc(px(gp.x), pz(gp.z), gi === state.race.gateIdx ? 4 : 2.5, 0, 7); g.fill();
+    }
+    g.fillStyle = '#33dd55';
+    g.beginPath(); g.arc(px(state.me.pos.x), pz(state.me.pos.z), 3.5, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText('Đua Phi Vân', 6, W - 6);
+  }
+  // damage numbers + name tags (project world -> screen)
+  const cam = camEnt.camera;
+  const now = performance.now();
+  for (let i = dmgNums.length - 1; i >= 0; i--) {
+    const d = dmgNums[i]; d.t += 1 / 60; d.pos.y += 0.02;
+    const out = new pc.Vec3();
+    if (cam.worldToScreen(new pc.Vec3(d.pos.x, d.pos.y, d.pos.z), out, innerWidth, innerHeight)) {
+      d.el.style.left = out.x + 'px'; d.el.style.top = out.y + 'px';
+      d.el.style.opacity = Math.max(0, 1 - d.t / 1.2);
+    } else d.el.style.opacity = 0;
+    if (d.t > 1.2) { d.el.remove(); dmgNums.splice(i, 1); }
+  }
+  const meEnt = state.players.get(state.playerId);
+  if (meEnt) {
+    const out = new pc.Vec3();
+    playerTag.innerHTML = '<span style="color:#4dd8ff;font-size:12px">✦ Thanh Long Ngự Thiên ✦</span><br>' + escapeHtml(state.name);
+    if (cam.worldToScreen(new pc.Vec3(meEnt.data.pos.x, meEnt.data.pos.y + 2.6, meEnt.data.pos.z), out, innerWidth, innerHeight)) {
+      playerTag.style.left = out.x + 'px'; playerTag.style.top = out.y + 'px'; playerTag.style.display = '';
+    } else playerTag.style.display = 'none';
+  }
+  const boss = [...state.monsters.values()].find((e) => e.data.kind === 2);
+  if (boss) {
+    const out = new pc.Vec3();
+    bossTag.textContent = MAPS[state.map].bossName + ' Lv' + MAPS[state.map].bossLevel;
+    bossTag.style.color = '#ff8888';
+    if (cam.worldToScreen(new pc.Vec3(boss.data.pos.x, boss.data.pos.y + 4.2, boss.data.pos.z), out, innerWidth, innerHeight)) {
+      bossTag.style.left = out.x + 'px'; bossTag.style.top = out.y + 'px'; bossTag.style.display = '';
+    } else bossTag.style.display = 'none';
+  } else bossTag.style.display = 'none';
+  // HP bars face camera (rotate Y to camera yaw)
+  const camYaw = state.yaw;
+  for (const [, e] of state.monsters) {
+    e.hpBar.bg.setLocalEulerAngles(0, -camYaw * 180 / Math.PI + 180, 0);
+    e.hpBar.fg.setLocalEulerAngles(0, -camYaw * 180 / Math.PI + 180, 0);
+  }
+  for (const [, e] of state.players) {
+    e.hpBar.bg.setLocalEulerAngles(0, -camYaw * 180 / Math.PI + 180, 0);
+    e.hpBar.fg.setLocalEulerAngles(0, -camYaw * 180 / Math.PI + 180, 0);
+  }
+}
+
+// ============================== Init + start ==============================
+function initPc() {
+  const c = $('game-canvas');
+  app = new pc.Application(c, {});
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  app.scene.ambientLight = C(0.55, 0.65, 0.8);
+  camEnt = new pc.Entity('camera');
+  camEnt.addComponent('camera', { fov: 58, nearClip: 0.1, farClip: 400, clearColor: C(0.75, 0.85, 0.93) });
+  app.root.addChild(camEnt);
+  sunEnt = new pc.Entity('sun');
+  sunEnt.addComponent('light', { type: 'directional', color: C(1, 0.95, 0.85), intensity: 1.6,
+    castShadows: true, shadowResolution: 2048, shadowBias: -0.0005, shadowDistance: 150 });
+  sunEnt.setLocalEulerAngles(55, 35, 0);
+  app.root.addChild(sunEnt);
+  makeTextures();
+  buildMap(state.map);
+  let fpsAcc = 0, fpsN = 0, fpsTimer = 0;
+  app.on('update', (dt) => {
+    dt = Math.min(dt, 0.1);
+    if (dt > 0) { fpsAcc += 1 / dt; fpsN++; fpsTimer += dt; if (fpsTimer > 0.5) { state.fps = Math.round(fpsAcc / Math.max(1, fpsN)); fpsAcc = 0; fpsN = 0; fpsTimer = 0; } }
+    if (state.race && state.race.active) raceTick(dt);
+    else if (state.mode === 'offline') offlineTick(dt);
+    else if (state.mode === 'online') movePlayer(dt);
+    else if (state.mode === 'view') offlineTick(dt);
+    if (state.inTavern) { // ngồi ghế nghỉ chân: hồi sinh lực nhanh hơn
+      state.me.hp = Math.min(state.me.maxHp, state.me.hp + 15 * dt);
+      state.me.mp = Math.min(state.me.maxMp, state.me.mp + 5 * dt);
+    }
+    if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) { state.combo = 0; $('combo').classList.add('hidden'); } }
+    // snowfall recycle
+    for (const f of snowFlakes) {
+      const p = f.e.getLocalPosition(); p.y -= f.speed * dt; p.x += Math.sin(performance.now() / 1000 + p.z) * 0.01;
+      if (p.y < 0) { p.y = 40; p.x = (Math.random() * 2 - 1) * 90; p.z = (Math.random() * 2 - 1) * 90; }
+      f.e.setLocalPosition(p.x, p.y, p.z);
+    }
+    // walk swing for players
+    const t = performance.now() / 1000;
+    for (const [, e] of state.players) {
+      const moving = e.data.anim === 2;
+      if (e.armL) e.armL.setLocalEulerAngles(moving ? Math.sin(t * 8) * 35 : Math.sin(t * 2) * 3, 0, 0);
+      if (e.armR) e.armR.setLocalEulerAngles(moving ? -Math.sin(t * 8) * 35 : -Math.sin(t * 2) * 3, 0, 0);
+    }
+    updateCamera(dt);
+    updateHud();
+  });
+  app.start();
+  state.pcReady = true;
+  window.__pc = { state, app, version: '2.24.4', engine: 'playcanvas' };
+  console.log('[HUTT-PlayCanvas] playcanvas 2.24.4, map=' + state.map);
+  if (pendingStart) { const m = pendingStart; pendingStart = null; startGame(m); }
+}
+function startGame(mode) {
+  state.mode = mode; state.started = true;
+  $('login').classList.add('hidden'); $('hud').classList.remove('hidden');
+  refreshSkillButtons();
+  if (mode === 'view') { state.viewMode = true; $('viewbtn').textContent = '▶ Chơi'; startOffline(); setStatus('XEM MAP — ' + MAPS[state.map].label + ' (kéo chuột xoay 360°)', 'offline'); }
+  else if (mode === 'offline') startOffline();
+  else if (mode === 'race') { startOffline(); startRace(); }
+  else connectOnline();
+  chatLog(`<b>Chào mừng ${escapeHtml(state.name)} — ${CLASS_NAMES[state.cls]} đến ${MAPS[state.map].label}!</b> Quái Lv90 ở quanh đây, boss ${MAPS[state.map].bossName} Lv${MAPS[state.map].bossLevel} ở trại phía Bắc.`);
+  if (mode === 'online' && state.map !== 'bang-nguyen') {
+    state.map = 'bang-nguyen'; $('mapPick').value = 'bang-nguyen';
+    buildMap('bang-nguyen');
+    chatLog('<b>Online chỉ có map Băng Nguyên nên đã chuyển về Băng Nguyên.</b>');
+  }
+}
+// auto-start from URL: ?mode=offline|online|view&map=hoa-son&name=X&ws=ws://...
+(function autoStart() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('name')) { $('playerName').value = q.get('name').slice(0, 20); }
+  if (q.get('cls')) { const c = +q.get('cls'); if (c >= 0 && c <= 2) { selectedCls = c; document.querySelectorAll('#classPick .cls').forEach((x) => x.classList.toggle('sel', +x.dataset.cls === c)); } }
+  if (q.get('map') === 'hoa-son' || q.get('map') === 'bang-nguyen' || q.get('map') === 'lang-chai') { $('mapPick').value = q.get('map'); state.map = q.get('map'); }
+  if (q.get('ws')) $('serverUrl').value = q.get('ws');
+  const mode = q.get('mode');
+  if (mode === 'offline' || mode === 'online' || mode === 'view' || mode === 'race') {
+    // đăng ký sau khi engine sẵn sàng (initPc chạy ngay dưới đây)
+    pendingStart = mode;
+    state.name = ($('playerName').value || 'HiệpKhách').trim();
+    state.cls = selectedCls; state.wsUrl = ($('serverUrl').value || '').trim();
+    if (mode === 'view') state.viewMode = true;
+  }
+})();
+try {
+  if (typeof pc === 'undefined') throw new Error('PlayCanvas CDN chưa tải được (pc undefined)');
+  initPc();
+} catch (e) {
+  console.error(e);
+  const el = $('loadError'); el.classList.remove('hidden');
+  el.textContent = 'Không khởi tạo được PlayCanvas: ' + e.message;
+}
+</script>
+</body>
+</html>

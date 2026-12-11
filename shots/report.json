@@ -1,0 +1,231 @@
+{
+  "pass": 45,
+  "total": 45,
+  "results": [
+    {
+      "name": "offline desktop: pc loads",
+      "ok": true,
+      "detail": "{\"hasPc\":true,\"version\":\"2.24.4\",\"status\":\"OFFLINE — Băng Nguyên\",\"monsters\":13,\"players\":1,\"meHp\":1000,\"map\":\"bang-nguyen\",\"viewMode\":false,\"raceActive\":false,\"raceGates\":0,\"inTavern\":false,\"questTarget\":10,\"overflowX\":0,\"canvasSize\":[1280,720],\"bossName\":\"👹 Thanh Hiếu Sư Thái · Lv100\"}"
+    },
+    {
+      "name": "offline desktop: 13 monsters + 1 player",
+      "ok": true,
+      "detail": "monsters=13 players=1"
+    },
+    {
+      "name": "offline desktop: status OFFLINE",
+      "ok": true,
+      "detail": "OFFLINE — Băng Nguyên"
+    },
+    {
+      "name": "offline desktop: no h-overflow",
+      "ok": true,
+      "detail": "overflowX=0"
+    },
+    {
+      "name": "offline desktop: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline desktop: scene renders (png>30KB)",
+      "ok": true,
+      "detail": "png=611738"
+    },
+    {
+      "name": "offline desktop: boss bar Thanh Hiếu",
+      "ok": true,
+      "detail": "👹 Thanh Hiếu Sư Thái · Lv100"
+    },
+    {
+      "name": "hud video: playercard + quest + logo",
+      "ok": true,
+      "detail": "{\"playercard\":true,\"quest\":true,\"logo\":true,\"gametime\":\"04:15 ban đêm\",\"fps\":\"10 fps\",\"clockHasPeriod\":true,\"hptext\":\"1000/1000\",\"quickSlots\":10,\"skillBtns\":5,\"chatTabs\":\"Tất cả,Thế giới,Lân cận,Phái\",\"title\":\"✦ Thanh Long Ngự Thiên ✦\"}"
+    },
+    {
+      "name": "hud video: clock has period + fps",
+      "ok": true,
+      "detail": "04:15 ban đêm | 10 fps"
+    },
+    {
+      "name": "hud video: HP has total + title cyan",
+      "ok": true,
+      "detail": "1000/1000 | ✦ Thanh Long Ngự Thiên ✦"
+    },
+    {
+      "name": "hud video: 5 skill btns + 10 quick slots",
+      "ok": true,
+      "detail": "skills=5 quick=10"
+    },
+    {
+      "name": "hud video: chat tabs 4",
+      "ok": true,
+      "detail": "Tất cả,Thế giới,Lân cận,Phái"
+    },
+    {
+      "name": "hoa-son: 13 monsters + 1 player",
+      "ok": true,
+      "detail": "monsters=13 players=1 map=hoa-son"
+    },
+    {
+      "name": "hoa-son: boss Hoa Sơn Chưởng Môn",
+      "ok": true,
+      "detail": "👹 Hoa Sơn Chưởng Môn · Lv100"
+    },
+    {
+      "name": "hoa-son: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hoa-son: scene renders",
+      "ok": true,
+      "detail": "png=760945"
+    },
+    {
+      "name": "lang-chai: 13 monsters + 1 player",
+      "ok": true,
+      "detail": "monsters=13 players=1 map=lang-chai"
+    },
+    {
+      "name": "lang-chai: boss Lão Ngư Ông",
+      "ok": true,
+      "detail": "👹 Lão Ngư Ông · Lv100"
+    },
+    {
+      "name": "lang-chai: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lang-chai: renders",
+      "ok": true,
+      "detail": "png=739551"
+    },
+    {
+      "name": "race: active, 9 gates",
+      "ok": true,
+      "detail": "{\"raceActive\":true,\"hud\":true,\"stamina\":true,\"rank\":\"1/11\",\"lap\":\"Vòng 1/3 · Cổng 1/9\"}"
+    },
+    {
+      "name": "race: HUD rank/lap/stamina visible",
+      "ok": true,
+      "detail": "{\"hud\":true,\"stamina\":true,\"rank\":\"1/11\",\"lap\":\"Vòng 1/3 · Cổng 1/9\"}"
+    },
+    {
+      "name": "race: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "race: renders (night sea)",
+      "ok": true,
+      "detail": "png=258708"
+    },
+    {
+      "name": "tavern: enter button near tavern",
+      "ok": true,
+      "detail": "btnTavern visible=true"
+    },
+    {
+      "name": "tavern: panel + bubble inside",
+      "ok": true,
+      "detail": "{\"panel\":true,\"bubble\":true,\"bubbleText\":\"Tiểu Nhị: “Nhanh gọn thế này, ghê.”\",\"panelText\":\"\\n    📖 Sổ quản lý — Ngọc Lộ Quán · cấp 3\\n    Quỹ quán34 809\\n    Khách0/16\\n    Đánh giá★★★★☆ 4,1\\n    Kh"
+    },
+    {
+      "name": "tavern: So quan ly + Quy 34 809",
+      "ok": true,
+      "detail": "\n    📖 Sổ quản lý — Ngọc Lộ Quán · cấp 3\n    Quỹ quán34 809\n    Khách0/16\n    Đánh giá★★★★☆ 4,1\n    Khay4 món · 0 phần "
+    },
+    {
+      "name": "tavern: bubble has sample line",
+      "ok": true,
+      "detail": "Tiểu Nhị: “Nhanh gọn thế này, ghê.”"
+    },
+    {
+      "name": "tavern: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tavern: renders",
+      "ok": true,
+      "detail": "png=341707"
+    },
+    {
+      "name": "mobile 390: no h-overflow",
+      "ok": true,
+      "detail": "overflowX=0"
+    },
+    {
+      "name": "mobile 390: joystick visible",
+      "ok": true,
+      "detail": "{\"visible\":true,\"w\":108}"
+    },
+    {
+      "name": "mobile 390: 13 monsters",
+      "ok": true,
+      "detail": "monsters=13"
+    },
+    {
+      "name": "mobile 390: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile 390: renders",
+      "ok": true,
+      "detail": "png=287622"
+    },
+    {
+      "name": "button tap: offline starts",
+      "ok": true,
+      "detail": "monsters=13 players=1 status=OFFLINE — Băng Nguyên"
+    },
+    {
+      "name": "button tap: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "button tap: renders",
+      "ok": true,
+      "detail": "png=290844"
+    },
+    {
+      "name": "view mode: viewMode on",
+      "ok": true,
+      "detail": "viewMode=true"
+    },
+    {
+      "name": "view mode: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "view mode: renders",
+      "ok": true,
+      "detail": "png=668229"
+    },
+    {
+      "name": "online: status ONLINE",
+      "ok": true,
+      "detail": "{\"hasPc\":true,\"version\":\"2.24.4\",\"status\":\"ONLINE — TestOnline · Võ Đang\",\"monsters\":13,\"players\":2,\"meHp\":1000,\"map\":\"bang-nguyen\",\"viewMode\":false,\"raceActive\":false,\"raceGates\":0,\"inTavern\":false,\"questTarget\":10,\"overflowX\":0,\"canvasSize\":[1280,720],\"bossName\":\"👹 Thanh Hiếu Sư Thái · Lv100\"}"
+    },
+    {
+      "name": "online: 13 monsters + boss 12000",
+      "ok": true,
+      "detail": "monsters=13 status=ONLINE — TestOnline · Võ Đang"
+    },
+    {
+      "name": "online: 0 console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "online: renders",
+      "ok": true,
+      "detail": "png=606466"
+    }
+  ]
+}

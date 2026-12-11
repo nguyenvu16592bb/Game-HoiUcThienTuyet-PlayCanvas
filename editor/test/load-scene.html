@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hutt-playcanvas scene load test</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// Tải scene JSON + config material (kiểu bản publish) bằng đúng API engine:
+//  - pc.Asset(id gán tay) -> app.assets.add/load  (material JSON files)
+//  - app.scenes.add(name, url) -> loadSceneSettings + loadSceneHierarchy
+// Kết quả ghi vào window.__sceneResult để test script đọc.
+window.__sceneResult = { errors: [], maps: {} };
+window.addEventListener('error', (e) => window.__sceneResult.errors.push('window: ' + e.message));
+
+async function loadMap(map) {
+  const res = { name: map, ok: false, detail: '' };
+  const cfg = await (await fetch(`/scenes/${map}/${map}.config.json`)).json();
+  const app = new pc.Application(document.getElementById('c'), {});
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  window.__app = app;
+  res.materials = cfg.assets.length;
+  // 1) material assets — file.url trong config là tương đối so với config.json
+  //    (như bản publish), nên phải resolve theo thư mục scene, KHÔNG theo page.
+  const loaded = [];
+  for (const a of cfg.assets) {
+    const file = a.file ? { url: `/scenes/${map}/${a.file.url}`, filename: a.file.filename } : null;
+    const asset = new pc.Asset(a.name, a.type, file, a.data || {});
+    asset.id = a.id; // id gán tay trước add (registry map theo id) — như bản publish
+    app.assets.add(asset);
+    loaded.push(new Promise((resolve) => {
+      asset.once('load', () => resolve(true));
+      asset.once('error', (e) => { window.__sceneResult.errors.push(`asset ${a.id}: ${e}`); resolve(false); });
+      app.assets.load(asset);
+    }));
+  }
+  const matOk = (await Promise.all(loaded)).filter(Boolean).length;
+  res.materialsLoaded = matOk;
+  // 2) scene — add() trả boolean, lấy item bằng find()
+  app.scenes.add(map, `/scenes/${map}/${map}.scene.json`);
+  const item = app.scenes.find(map);
+  await new Promise((resolve, reject) => app.scenes.loadSceneSettings(item, (e) => (e ? reject(e) : resolve())));
+  const root = await new Promise((resolve, reject) =>
+    app.scenes.loadSceneHierarchy(item, (e, ent) => (e ? reject(e) : resolve(ent))));
+  app.root.addChild(root);
+  app.start(); // bắt đầu vòng lặp update/render (không gọi thì canvas đen)
+  // 3) đếm + kiểm settings
+  let ents = 0, renders = 0, lights = 0, cams = 0;
+  const names = {};
+  root.forEach((e) => {
+    ents++;
+    names[e.name] = (names[e.name] || 0) + 1;
+    if (e.render) renders++;
+    if (e.light) lights++;
+    if (e.camera) cams++;
+  });
+  res.entities = ents;
+  res.renders = renders;
+  res.lights = lights;
+  res.cameras = cams;
+  res.fog = { type: app.scene.fog.type, start: app.scene.fog.start, end: app.scene.fog.end,
+    color: [app.scene.fog.color.r, app.scene.fog.color.g, app.scene.fog.color.b] };
+  res.ambient = [app.scene.ambientLight.r, app.scene.ambientLight.g, app.scene.ambientLight.b];
+  res.exposure = app.scene.exposure;
+  res.pines = names['pine-000'] !== undefined ? Object.keys(names).filter((n) => n.startsWith('pine-')).length : 0;
+  res.sun = !!root.findByName('sun');
+  res.camPlay = !!root.findByName('camera-choi');
+  res.camView = !!root.findByName('camera-xem-map');
+  res.boss = !!root.findByName('boss-thanh-hieu-su-thai') || !!root.findByName('boss-hoa-son-chuong-mon');
+  res.tavern = !!root.findByName('tavern-ngoc-lo-quan') || !!root.findByName('pavilion-hoa-son');
+  res.ok = matOk === cfg.assets.length && ents > 0 && renders > 0 && lights === 1 && cams === 2;
+  res.detail = `ent=${ents} render=${renders} mat=${matOk}/${cfg.assets.length} fog=${res.fog.type} ${res.fog.start}-${res.fog.end}`;
+  window.__sceneResult.maps[map] = res;
+  window.__root = root;
+  return res;
+}
+
+window.__loadMap = loadMap;
+window.__shot = () => { // chụp frame hiện tại ra dataURL để test lưu PNG
+  const c = document.getElementById('c');
+  return c.toDataURL('image/png');
+};
+window.__useCamera = (name) => { // chỉ bật 1 camera để chụp
+  const root = window.__root;
+  for (const n of ['camera-choi', 'camera-xem-map']) {
+    const e = root.findByName(n);
+    if (e) e.camera.enabled = (n === name);
+  }
+  return name;
+};
+// tự tải map từ ?map=... (test mở lại trang mới cho mỗi map vì 1 canvas chỉ 1 app)
+const _map = new URLSearchParams(location.search).get('map');
+if (_map) {
+  loadMap(_map).then((r) => { window.__sceneResult.done = true; })
+    .catch((e) => { window.__sceneResult.errors.push('loadMap: ' + e.message); window.__sceneResult.done = true; });
+}
+</script>
+</body>
+</html>
