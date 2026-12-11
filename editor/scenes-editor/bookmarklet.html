@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUTT — Bookmarklet import Băng Nguyên vào PlayCanvas Editor</title>
+<style>body{font-family:sans-serif;max-width:640px;margin:24px auto;padding:0 16px;line-height:1.6}
+a.bm{display:inline-block;background:#0f7bff;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold;margin:8px 0}
+code{background:#eee;padding:2px 6px;border-radius:4px;word-break:break-all;font-size:12px}</style></head>
+<body>
+<h1>🌨 Import Băng Nguyên — Bookmarklet</h1>
+<p><b>Cách dùng (không cần DevTools, không cần cài extension):</b></p>
+<ol>
+<li>Mở PlayCanvas Editor, đăng nhập tài khoản <b>cumit1101</b>, mở scene <b>2699619</b> (project Hoi Uc Thien Tuyet).</li>
+<li>Kéo link dưới vào thanh bookmark (hoặc bấm chuột phải → Bookmark link), đặt tên <b>HUTT Import</b>.
+<br>Trên điện thoại: mở trang này, bấm giữ link → Thêm vào dấu trang, rồi mở Editor và gõ <code>HUTT Import</code> vào thanh địa chỉ để chạy.</li>
+<li>Bấm bookmark <b>khi đang ở tab Editor</b>. Script tự tải bundle 632 entity + 26 material từ GitHub Pages rồi import (wholesale, thay toàn bộ scene — đã chọn).</li>
+</ol>
+<p><a class="bm" href="javascript:window.HUTT_FORCE=1;fetch('https://nguyenvu16592bb.github.io/Game-HoiUcThienTuyet-PlayCanvas/editor/scenes/bang-nguyen/bang-nguyen.bundle.json').then(r=>r.json()).then(b=>{window.HUTT_EDITOR_SCENE=b.scene;window.HUTT_MATERIALS=b.materials;return fetch('https://nguyenvu16592bb.github.io/Game-HoiUcThienTuyet-PlayCanvas/editor/scenes-editor/import-scene-into-editor.js').then(r=>r.text())}).then(s=>eval(s)).catch(e=>alert('HUTT import lỗi: '+e.message))">🌨 HUTT Import Băng Nguyên</a></p>
+<p>Độ dài bookmarklet: <b>464 ký tự</b> — vừa thanh địa chỉ/bookmark, không cần tách 2 đoạn.</p>
+<h2>Dự phòng 2 đoạn (nếu trình duyệt cắt URL dài)</h2>
+<p>Đoạn 1 — tải bundle (318 ký tự):<br><code>javascript:window.HUTT_FORCE=1;fetch('https://nguyenvu16592bb.github.io/Game-HoiUcThienTuyet-PlayCanvas/editor/scenes/bang-nguyen/bang-nguyen.bundle.json').then(r=&gt;r.json()).then(b=&gt;{window.HUTT_EDITOR_SCENE=b.scene;window.HUTT_MATERIALS=b.materials;alert('bundle OK '+Object.keys(b.scene.entities).length+' entity')})</code></p>
+<p>Đoạn 2 — chạy script import (169 ký tự):<br><code>javascript:fetch('https://nguyenvu16592bb.github.io/Game-HoiUcThienTuyet-PlayCanvas/editor/scenes-editor/import-scene-into-editor.js').then(r=&gt;r.text()).then(s=&gt;eval(s))</code></p>
+<p>Chạy đoạn 1, đợi alert “bundle OK 632 entity”, rồi chạy đoạn 2.</p>
+<h2>Hoa Sơn</h2>
+<p>Đổi <code>bang-nguyen</code> → <code>hoa-son</code> trong cả 2 URL (570 entity, 31 material).</p>
+<p><i>Kiểm chứng: bookmarklet đã chạy thử bằng Node mock (fetch bundle thật từ Pages 200 + eval script với mock Editor API) — xem ALL-WAYS-IMPORT.md §C.</i></p>
+</body></html>
