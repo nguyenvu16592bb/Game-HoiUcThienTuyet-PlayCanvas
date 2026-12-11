@@ -1,0 +1,150 @@
+{
+  "render": {
+    "material": {
+      "id": 0
+    },
+    "meshInstances": "len=1",
+    "asset": null,
+    "materialAssets": [
+      1001
+    ],
+    "castShadows": false,
+    "shadowCascadeMask": 255,
+    "receiveShadows": true,
+    "clippingPlanes": [],
+    "clipIntersection": false,
+    "castShadowsLightmap": true,
+    "lightmapped": false,
+    "lightmapSizeMultiplier": 1,
+    "renderStyle": 0,
+    "type": "box",
+    "layers": [
+      0
+    ],
+    "isStatic": false,
+    "batchGroupId": -1,
+    "rootBone": null,
+    "enabled": true
+  },
+  "light": {
+    "type": "directional",
+    "color": [
+      1,
+      0.95,
+      0.85,
+      1
+    ],
+    "intensity": 1.6,
+    "luminance": 0,
+    "shape": 0,
+    "affectSpecularity": true,
+    "castShadows": true,
+    "shadowDistance": 150,
+    "shadowBounds": null,
+    "shadowIntensity": 1,
+    "shadowResolution": 2048,
+    "shadowBias": -0.0005,
+    "numCascades": 1,
+    "cascadeBlend": 0,
+    "bakeNumSamples": 1,
+    "bakeArea": 0,
+    "cascadeDistribution": 0.5,
+    "normalOffsetBias": 0,
+    "range": 10,
+    "innerConeAngle": 40,
+    "outerConeAngle": 45,
+    "falloffMode": 0,
+    "shadowType": 0,
+    "vsmBlurSize": 11,
+    "vsmBlurMode": 1,
+    "vsmBias": 0.0025,
+    "cookieAsset": null,
+    "cookie": null,
+    "cookieIntensity": 1,
+    "cookieFalloff": true,
+    "cookieChannel": "rgb",
+    "cookieAngle": 0,
+    "cookieScale": null,
+    "cookieOffset": null,
+    "shadowUpdateMode": 2,
+    "mask": 1,
+    "affectDynamic": true,
+    "affectLightmapped": false,
+    "bake": false,
+    "bakeDir": true,
+    "isStatic": false,
+    "layers": [
+      0
+    ],
+    "penumbraSize": 1,
+    "penumbraFalloff": 1,
+    "shadowSamples": 16,
+    "shadowBlockerSamples": 16,
+    "volumetricScattering": 1,
+    "enabled": true
+  },
+  "camera": {
+    "aspectRatio": 2,
+    "aspectRatioMode": 0,
+    "calculateProjection": null,
+    "calculateTransform": null,
+    "clearColor": [
+      0.75,
+      0.85,
+      0.93,
+      1
+    ],
+    "clearColorBuffer": true,
+    "clearDepth": 1,
+    "clearDepthBuffer": true,
+    "clearStencilBuffer": true,
+    "clipIntersection": false,
+    "clippingPlanes": [],
+    "renderSceneColorMap": false,
+    "renderSceneDepthMap": false,
+    "sceneColorMapMipmaps": true,
+    "sceneColorMapMipmapFilter": "box",
+    "cullFaces": true,
+    "farClip": 400,
+    "flipFaces": false,
+    "fog": null,
+    "fov": 58,
+    "frustumCulling": true,
+    "horizontalFov": false,
+    "layers": [
+      0,
+      1,
+      2,
+      4,
+      3
+    ],
+    "renderTarget": null,
+    "nearClip": 0.1,
+    "orthoHeight": 10,
+    "projection": 0,
+    "projectionOffset": [
+      0,
+      0
+    ],
+    "priority": 0,
+    "rect": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "reverseZ": null,
+    "scissorRect": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "aperture": 16,
+    "shutter": 0.001,
+    "sensitivity": 1000,
+    "gammaCorrection": 1,
+    "toneMapping": 0,
+    "enabled": true
+  }
+}

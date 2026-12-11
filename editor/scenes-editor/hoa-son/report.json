@@ -1,0 +1,14 @@
+{
+  "map": "hoa-son",
+  "label": "Rừng Trúc Hoa Sơn",
+  "format": "playcanvas-editor-scene/1",
+  "engine": "2.24.4",
+  "entities": 570,
+  "render": 455,
+  "light": 1,
+  "camera": 2,
+  "materials": 31,
+  "componentKeysAdded": 6018,
+  "bytes": 340907,
+  "source": "editor/scenes/hoa-son/hoa-son.scene.json"
+}

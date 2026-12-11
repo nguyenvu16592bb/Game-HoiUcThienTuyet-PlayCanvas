@@ -1,0 +1,105 @@
+{
+  "results": [
+    {
+      "name": "bang-nguyen: scene load không lỗi",
+      "ok": true,
+      "detail": "ent=632 render=517 mat=26/26 fog=linear 45-170"
+    },
+    {
+      "name": "bang-nguyen: entity khớp converter",
+      "ok": true,
+      "detail": "got 632, expect 632"
+    },
+    {
+      "name": "bang-nguyen: render component > 0",
+      "ok": true,
+      "detail": "renders=517"
+    },
+    {
+      "name": "bang-nguyen: 1 sun + 2 camera",
+      "ok": true,
+      "detail": "lights=1 cameras=2"
+    },
+    {
+      "name": "bang-nguyen: material load đủ",
+      "ok": true,
+      "detail": "26/26"
+    },
+    {
+      "name": "bang-nguyen: fog linear đúng số",
+      "ok": true,
+      "detail": "{\"type\":\"linear\",\"start\":45,\"end\":170,\"color\":[0.81,0.87,0.94]}"
+    },
+    {
+      "name": "bang-nguyen: sun/boss/tavern có mặt",
+      "ok": true,
+      "detail": "sun=true boss=true tavern=true"
+    },
+    {
+      "name": "bang-nguyen: 0 console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bang-nguyen: ảnh camera-xem-map render thật",
+      "ok": true,
+      "detail": "bytes=162287"
+    },
+    {
+      "name": "bang-nguyen: ảnh camera-choi render thật",
+      "ok": true,
+      "detail": "bytes=98097"
+    },
+    {
+      "name": "hoa-son: scene load không lỗi",
+      "ok": true,
+      "detail": "ent=570 render=455 mat=31/31 fog=linear 40-160"
+    },
+    {
+      "name": "hoa-son: entity khớp converter",
+      "ok": true,
+      "detail": "got 570, expect 570"
+    },
+    {
+      "name": "hoa-son: render component > 0",
+      "ok": true,
+      "detail": "renders=455"
+    },
+    {
+      "name": "hoa-son: 1 sun + 2 camera",
+      "ok": true,
+      "detail": "lights=1 cameras=2"
+    },
+    {
+      "name": "hoa-son: material load đủ",
+      "ok": true,
+      "detail": "31/31"
+    },
+    {
+      "name": "hoa-son: fog linear đúng số",
+      "ok": true,
+      "detail": "{\"type\":\"linear\",\"start\":40,\"end\":160,\"color\":[0.78,0.88,0.86]}"
+    },
+    {
+      "name": "hoa-son: sun/boss/tavern có mặt",
+      "ok": true,
+      "detail": "sun=true boss=true tavern=true"
+    },
+    {
+      "name": "hoa-son: 0 console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hoa-son: ảnh camera-xem-map render thật",
+      "ok": true,
+      "detail": "bytes=117353"
+    },
+    {
+      "name": "hoa-son: ảnh camera-choi render thật",
+      "ok": true,
+      "detail": "bytes=81486"
+    }
+  ],
+  "fails": 0
+}

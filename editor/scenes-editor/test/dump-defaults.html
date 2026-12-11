@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hutt-playcanvas dump component defaults (engine 2.24.4)</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// Lấy default thật của component render/light/camera từ Engine 2.24.4 bằng cách
+// addComponent với đúng dữ liệu tối thiểu như file scene cũ, rồi đọc lại toàn bộ
+// property trong _properties của từng system (đã đối chiếu source engine main).
+// Kết quả ghi vào window.__defaults để script Node đọc.
+window.__defaults = { errors: [] };
+window.addEventListener('error', (e) => window.__defaults.errors.push('window: ' + e.message));
+
+function ser(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') return v;
+  if (Array.isArray(v)) {
+    return v.every((x) => typeof x === 'number' || typeof x === 'boolean' || typeof x === 'string' || x === null)
+      ? v.slice() : 'len=' + v.length;
+  }
+  if (typeof v === 'function') return 'function';
+  if (typeof v.r === 'number' && typeof v.g === 'number' && typeof v.b === 'number') {
+    return [v.r, v.g, v.b, (typeof v.a === 'number' ? v.a : undefined)].filter((x) => x !== undefined);
+  }
+  if (typeof v.x === 'number' && typeof v.y === 'number') {
+    const a = [v.x, v.y];
+    if (typeof v.z === 'number') a.push(v.z);
+    if (typeof v.w === 'number') a.push(v.w);
+    return a;
+  }
+  if (typeof v.id === 'number') return { id: v.id };
+  if (typeof v.length === 'number' && typeof v !== 'string') {
+    try { return 'len=' + v.length; } catch (e) { return 'object'; }
+  }
+  return 'object:' + (v.constructor && v.constructor.name ? v.constructor.name : typeof v);
+}
+
+const RENDER_PROPS = ['material', 'meshInstances', 'asset', 'materialAssets', 'castShadows',
+  'shadowCascadeMask', 'receiveShadows', 'clippingPlanes', 'clipIntersection', 'castShadowsLightmap',
+  'lightmapped', 'lightmapSizeMultiplier', 'renderStyle', 'type', 'layers', 'isStatic',
+  'batchGroupId', 'rootBone', 'enabled'];
+const LIGHT_PROPS = ['type', 'color', 'intensity', 'luminance', 'shape', 'affectSpecularity',
+  'castShadows', 'shadowDistance', 'shadowBounds', 'shadowIntensity', 'shadowResolution',
+  'shadowBias', 'numCascades', 'cascadeBlend', 'bakeNumSamples', 'bakeArea', 'cascadeDistribution',
+  'normalOffsetBias', 'range', 'innerConeAngle', 'outerConeAngle', 'falloffMode', 'shadowType',
+  'vsmBlurSize', 'vsmBlurMode', 'vsmBias', 'cookieAsset', 'cookie', 'cookieIntensity',
+  'cookieFalloff', 'cookieChannel', 'cookieAngle', 'cookieScale', 'cookieOffset',
+  'shadowUpdateMode', 'mask', 'affectDynamic', 'affectLightmapped', 'bake', 'bakeDir',
+  'isStatic', 'layers', 'penumbraSize', 'penumbraFalloff', 'shadowSamples',
+  'shadowBlockerSamples', 'volumetricScattering', 'enabled'];
+const CAMERA_PROPS = ['aspectRatio', 'aspectRatioMode', 'calculateProjection', 'calculateTransform',
+  'clearColor', 'clearColorBuffer', 'clearDepth', 'clearDepthBuffer', 'clearStencilBuffer',
+  'clipIntersection', 'clippingPlanes', 'renderSceneColorMap', 'renderSceneDepthMap',
+  'sceneColorMapMipmaps', 'sceneColorMapMipmapFilter', 'cullFaces', 'farClip', 'flipFaces',
+  'fog', 'fov', 'frustumCulling', 'horizontalFov', 'layers', 'renderTarget', 'nearClip',
+  'orthoHeight', 'projection', 'projectionOffset', 'priority', 'rect', 'reverseZ',
+  'scissorRect', 'aperture', 'shutter', 'sensitivity', 'gammaCorrection', 'toneMapping', 'enabled'];
+
+function dump(comp, props) {
+  const out = {};
+  for (const p of props) {
+    try { out[p] = ser(comp[p]); } catch (e) { out[p] = 'ERR:' + e.message; }
+  }
+  return out;
+}
+
+try {
+  const app = new pc.Application(document.getElementById('c'), {});
+  const e1 = new pc.Entity('probe-render');
+  e1.addComponent('render', { type: 'box', materialAssets: [1001], castShadows: false, receiveShadows: true });
+  const e2 = new pc.Entity('probe-light');
+  e2.addComponent('light', { type: 'directional', color: [1, 0.95, 0.85], intensity: 1.6,
+    castShadows: true, shadowResolution: 2048, shadowBias: -0.0005, shadowDistance: 150 });
+  const e3 = new pc.Entity('probe-camera');
+  e3.addComponent('camera', { fov: 58, nearClip: 0.1, farClip: 400, clearColor: [0.75, 0.85, 0.93, 1] });
+  app.root.addChild(e1); app.root.addChild(e2); app.root.addChild(e3);
+  window.__defaults.render = dump(e1.render, RENDER_PROPS);
+  window.__defaults.light = dump(e2.light, LIGHT_PROPS);
+  window.__defaults.camera = dump(e3.camera, CAMERA_PROPS);
+  window.__defaults.done = true;
+} catch (e) {
+  window.__defaults.errors.push('dump: ' + e.message);
+  window.__defaults.done = true;
+}
+</script>
+</body>
+</html>

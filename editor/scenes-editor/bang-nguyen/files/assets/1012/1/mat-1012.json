@@ -1,0 +1,13 @@
+{
+  "diffuse": [
+    1,
+    0.33,
+    0.2
+  ],
+  "emissive": [
+    0.67,
+    0.13,
+    0
+  ],
+  "emissiveIntensity": 0.9
+}

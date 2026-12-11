@@ -1,0 +1,14 @@
+{
+  "map": "bang-nguyen",
+  "label": "Băng Nguyên",
+  "format": "playcanvas-editor-scene/1",
+  "engine": "2.24.4",
+  "entities": 632,
+  "render": 517,
+  "light": 1,
+  "camera": 2,
+  "materials": 26,
+  "componentKeysAdded": 6824,
+  "bytes": 382090,
+  "source": "editor/scenes/bang-nguyen/bang-nguyen.scene.json"
+}
