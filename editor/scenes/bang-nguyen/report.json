@@ -1,0 +1,30 @@
+{
+  "map": "bang-nguyen",
+  "label": "Băng Nguyên",
+  "entities": 632,
+  "materials": 26,
+  "pines": 80,
+  "bamboo": 0,
+  "mountains": 14,
+  "monsters": 13,
+  "fog": {
+    "start": 45,
+    "end": 170,
+    "color": [
+      0.81,
+      0.87,
+      0.94
+    ]
+  },
+  "sky": [
+    0.75,
+    0.85,
+    0.93
+  ],
+  "spawn": [
+    0,
+    0,
+    24
+  ],
+  "boss": "Thanh Hiếu Sư Thái"
+}

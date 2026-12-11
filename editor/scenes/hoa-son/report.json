@@ -1,0 +1,30 @@
+{
+  "map": "hoa-son",
+  "label": "Rừng Trúc Hoa Sơn",
+  "entities": 570,
+  "materials": 31,
+  "pines": 12,
+  "bamboo": 70,
+  "mountains": 14,
+  "monsters": 13,
+  "fog": {
+    "start": 40,
+    "end": 160,
+    "color": [
+      0.78,
+      0.88,
+      0.86
+    ]
+  },
+  "sky": [
+    0.72,
+    0.86,
+    0.88
+  ],
+  "spawn": [
+    0,
+    0,
+    24
+  ],
+  "boss": "Hoa Sơn Chưởng Môn"
+}
