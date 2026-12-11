@@ -1,0 +1,361 @@
+{
+  "assets": [
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1001",
+        "data": {
+          "diffuse": [
+            0.96,
+            0.97,
+            0.99
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1002",
+        "data": {
+          "diffuse": [
+            0.48,
+            0.32,
+            0.19
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1003",
+        "data": {
+          "diffuse": [
+            0.62,
+            0.83,
+            0.91
+          ],
+          "metalness": 0.4,
+          "gloss": 0.8
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1004",
+        "data": {
+          "diffuse": [
+            0.56,
+            0.66,
+            0.75
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1005",
+        "data": {
+          "diffuse": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1006",
+        "data": {
+          "diffuse": [
+            0.36,
+            0.23,
+            0.13
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1007",
+        "data": {
+          "diffuse": [
+            0.12,
+            0.42,
+            0.23
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1008",
+        "data": {
+          "diffuse": [
+            0.16,
+            0.49,
+            0.27
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1009",
+        "data": {
+          "diffuse": [
+            0.29,
+            0.18,
+            0.1
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1010",
+        "data": {
+          "diffuse": [
+            0.54,
+            0.12,
+            0.12
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1011",
+        "data": {
+          "diffuse": [
+            0.18,
+            0.1,
+            0.05
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1012",
+        "data": {
+          "diffuse": [
+            1,
+            0.33,
+            0.2
+          ],
+          "emissive": [
+            0.67,
+            0.13,
+            0
+          ],
+          "emissiveIntensity": 0.9
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1013",
+        "data": {
+          "diffuse": [
+            0.23,
+            0.23,
+            0.23
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1014",
+        "data": {
+          "diffuse": [
+            1,
+            0.47,
+            0.13
+          ],
+          "emissive": [
+            1,
+            0.27,
+            0
+          ],
+          "emissiveIntensity": 1.4
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1015",
+        "data": {
+          "diffuse": [
+            0.54,
+            0.58,
+            0.63
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1016",
+        "data": {
+          "diffuse": [
+            0.6,
+            0.42,
+            0.25
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1017",
+        "data": {
+          "diffuse": [
+            0.23,
+            0.16,
+            0.09
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1018",
+        "data": {
+          "diffuse": [
+            0.49,
+            0.54,
+            0.63
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1019",
+        "data": {
+          "diffuse": [
+            0.43,
+            0.49,
+            0.58
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1020",
+        "data": {
+          "diffuse": [
+            0.35,
+            0.42,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1021",
+        "data": {
+          "diffuse": [
+            0.55,
+            0.2,
+            0.65
+          ],
+          "gloss": 0.1
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1022",
+        "data": {
+          "diffuse": [
+            0.95,
+            0.78,
+            0.61
+          ],
+          "gloss": 0.2
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1023",
+        "data": {
+          "diffuse": [
+            0.13,
+            0.13,
+            0.15
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1024",
+        "data": {
+          "diffuse": [
+            0.87,
+            0.9,
+            0.93
+          ],
+          "metalness": 0.85,
+          "gloss": 0.7
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1025",
+        "data": {
+          "diffuse": [
+            0.42,
+            0.29,
+            0.12
+          ]
+        }
+      }
+    },
+    {
+      "type": "material",
+      "options": {
+        "name": "mat-1026",
+        "data": {
+          "diffuse": [
+            0.25,
+            0.44,
+            0.85
+          ],
+          "gloss": 0.1
+        }
+      }
+    }
+  ]
+}

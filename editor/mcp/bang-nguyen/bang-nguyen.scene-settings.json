@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "physics": {
+      "gravity": [
+        0,
+        -9.8,
+        0
+      ]
+    },
+    "render": {
+      "fog": "linear",
+      "fog_start": 45,
+      "fog_end": 170,
+      "fog_color": [
+        0.81,
+        0.87,
+        0.94
+      ],
+      "global_ambient": [
+        0.55,
+        0.65,
+        0.8
+      ],
+      "gamma_correction": 1,
+      "tonemapping": 3,
+      "exposure": 1
+    }
+  }
+}
